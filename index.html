@@ -639,7 +639,7 @@ render();
 (() => {
   const goal = document.getElementById('realGoal');
 
-  const areas = [
+  if (document.getElementById('halfCourt')) return;const areas = [
     {
       name: '左サイド',
       color: '#f9c1ac',
