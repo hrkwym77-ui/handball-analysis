@@ -1123,5 +1123,483 @@ render();
 
 })();
 </script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
+<style>
+.excel-registration {
+  background: #f1f5f9;
+  padding: 14px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+
+.excel-team-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.excel-team-heading {
+  padding: 10px;
+  border-radius: 8px;
+  color: white;
+  text-align: center;
+  font-weight: bold;
+}
+
+.excel-team-a {
+  background: #50ad89;
+}
+
+.excel-team-b {
+  background: #2196eb;
+}
+
+.excel-roster {
+  background: white;
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.excel-roster input {
+  width: 18px;
+  height: 18px;
+}
+
+.excel-roster td {
+  font-size: 13px;
+  padding: 6px 3px;
+}
+
+#excelStatus {
+  font-size: 14px;
+  white-space: pre-line;
+}
+
+#excelApply {
+  width: 100%;
+  background: #1769aa;
+  color: white;
+}
+</style>
+
+<script>
+(() => {
+
+  const registration = document
+    .getElementById('playerName')
+    .closest('section');
+
+  const panel = document.createElement('div');
+
+  panel.className = 'excel-registration';
+
+  panel.innerHTML = `
+    <h2>Excelから試合情報・選手登録</h2>
+
+    <input id="excelFile"
+           type="file"
+           accept=".xlsx">
+
+    <p id="excelStatus">
+      Excelファイルを選択してください。
+    </p>
+
+    <div id="excelPreview"></div>
+
+    <button id="excelApply"
+            type="button"
+            disabled>
+      選手登録を反映する
+    </button>
+  `;
+
+  registration.querySelector('h2').after(panel);
+
+  const fileInput =
+    document.getElementById('excelFile');
+
+  const status =
+    document.getElementById('excelStatus');
+
+  const preview =
+    document.getElementById('excelPreview');
+
+  const applyButton =
+    document.getElementById('excelApply');
+
+  let importedData = null;
+  let originalFile = null;
+
+  // Excelのセルの値を取得
+  function cell(sheet, address) {
+    return String(
+      sheet[address]?.v ?? ''
+    ).trim();
+  }
+
+  // HTML表示用
+  function safe(value) {
+    const el = document.createElement('div');
+    el.textContent = String(value);
+    return el.innerHTML;
+  }
+
+  // 選手名簿の読み込み
+  function readTeam(
+    sheet,
+    numberCol,
+    nameCol,
+    captainCol,
+    matchCol,
+    fullNameCell,
+    shortNameCell
+  ) {
+
+    const selectedNumbers = new Set();
+
+    // 試合出場選手の背番号
+    for (let row = 18; row <= 40; row++) {
+
+      const number =
+        cell(sheet, matchCol + row);
+
+      if (/^\d{1,2}$/.test(number)) {
+        selectedNumbers.add(Number(number));
+      }
+    }
+
+    const players = [];
+
+    // 25人分の選手名簿
+    for (let row = 18; row <= 42; row++) {
+
+      const number =
+        cell(sheet, numberCol + row);
+
+      const name =
+        cell(sheet, nameCol + row);
+
+      const captain =
+        cell(sheet, captainCol + row);
+
+      if (!/^\d{1,2}$/.test(number) ||
+          !name || name === '0') {
+        continue;
+      }
+
+      players.push({
+        number: number,
+        name: name,
+        captain: /^c$/i.test(captain),
+        selected:
+          selectedNumbers.has(Number(number))
+      });
+    }
+
+    return {
+      fullName: cell(sheet, fullNameCell),
+      shortName: cell(sheet, shortNameCell),
+      players: players
+    };
+  }
+
+  // Excelファイルの読み込み
+  fileInput.addEventListener('change', async () => {
+
+    applyButton.disabled = true;
+    preview.replaceChildren();
+    importedData = null;
+
+    const file = fileInput.files[0];
+
+    if (!file) return;
+
+    try {
+
+      const workbook = XLSX.read(
+        await file.arrayBuffer(),
+        { type: 'array' }
+      );
+
+      const firstSheet = workbook.SheetNames[0];
+      const sheet = workbook.Sheets[firstSheet];
+
+      if (!firstSheet.includes('試合情報')) {
+        throw new Error(
+          '対応する試合情報シートが見つかりません。'
+        );
+      }
+
+      originalFile = file;
+
+      importedData = {
+        tournament: cell(sheet, 'E2'),
+        venue: cell(sheet, 'E1'),
+        matchNumber: cell(sheet, 'B5'),
+
+        A: readTeam(
+          sheet,
+          'I', 'J', 'K', 'A', 'C8', 'C9'
+        ),
+
+        B: readTeam(
+          sheet,
+          'M', 'N', 'O', 'D', 'C10', 'C11'
+        )
+      };
+
+      status.textContent =
+        '読み込み成功\n' +
+        '大会名：' + importedData.tournament + '\n' +
+        '会場：' + importedData.venue + '\n' +
+        '試合番号：' + importedData.matchNumber + '\n' +
+        'シート数：' + workbook.SheetNames.length;
+
+      showPreview();
+
+      applyButton.disabled = false;
+
+    } catch (error) {
+
+      status.textContent =
+        '読み込みに失敗しました：' +
+        error.message;
+    }
+  });
+
+  // 選手登録のプレビュー
+  function showPreview() {
+
+    preview.innerHTML = `
+      <div class="excel-team-grid">
+
+        ${['A', 'B'].map(team => {
+
+          const data = importedData[team];
+
+          return `
+            <div class="excel-roster">
+
+              <div class="excel-team-heading
+                          excel-team-${team.toLowerCase()}">
+
+                ${team}チーム<br>
+                ${safe(data.shortName)}
+              </div>
+
+              <p id="excelCount${team}"></p>
+
+              <table>
+                <thead>
+                  <tr>
+                    <th>出場</th>
+                    <th>番号</th>
+                    <th>選手名</th>
+                    <th>主将</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+
+                  ${data.players.map((player, i) => `
+                    <tr>
+                      <td>
+                        <input type="checkbox"
+                               data-team="${team}"
+                               data-index="${i}"
+                               ${player.selected
+                                 ? 'checked' : ''}>
+                      </td>
+
+                      <td>${safe(player.number)}</td>
+                      <td>${safe(player.name)}</td>
+                      <td>${player.captain ? 'C' : ''}</td>
+                    </tr>
+                  `).join('')}
+
+                </tbody>
+              </table>
+
+            </div>
+          `;
+        }).join('')}
+
+      </div>
+    `;
+
+    preview.querySelectorAll(
+      'input[type="checkbox"]'
+    ).forEach(box => {
+
+      box.addEventListener('change', () => {
+
+        const team = box.dataset.team;
+        const index = Number(box.dataset.index);
+
+        const players =
+          importedData[team].players;
+
+        const count =
+          players.filter(p => p.selected).length;
+
+        if (box.checked && count >= 20) {
+
+          box.checked = false;
+          alert('各チーム最大20人です。');
+
+          return;
+        }
+
+        players[index].selected = box.checked;
+
+        updateCounts();
+      });
+    });
+
+    updateCounts();
+  }
+
+  function updateCounts() {
+
+    ['A', 'B'].forEach(team => {
+
+      const count = importedData[team]
+        .players.filter(p => p.selected).length;
+
+      document
+        .getElementById('excelCount' + team)
+        .textContent = '登録人数：' + count + ' / 20人';
+    });
+  }
+
+  // 選手登録を分析画面に反映
+  applyButton.addEventListener('click', () => {
+
+    if (!importedData) return;
+
+    if (state.events.length || state.running) {
+
+      alert(
+        '試合記録があるため、選手名簿を変更できません。'
+      );
+
+      return;
+    }
+
+    const teamA = importedData.A.players
+      .filter(p => p.selected);
+
+    const teamB = importedData.B.players
+      .filter(p => p.selected);
+
+    if (teamA.length > 20 || teamB.length > 20) {
+      alert('各チーム20人以内にしてください。');
+      return;
+    }
+
+    if (state.players.length &&
+        !confirm('現在の選手登録を置き換えますか？')) {
+      return;
+    }
+
+    // Aチームを既存の記録機能へ登録
+    state.players = teamA.map((player, i) => ({
+
+      id: Date.now() + i,
+
+      name: player.name,
+      number: player.number,
+      team: 'A',
+      captain: player.captain,
+
+      stats: {
+        goal: 0,
+        save: 0,
+        miss: 0,
+        assist: 0,
+        steal: 0,
+        turnover: 0,
+        block: 0,
+        seven: 0,
+        penalty: 0
+      }
+    }));
+
+    // 今後のExcel連携に使う登録データ
+    window.matchRegistration = {
+      tournament: importedData.tournament,
+      venue: importedData.venue,
+      matchNumber: importedData.matchNumber,
+
+      A: {
+        ...importedData.A,
+        players: teamA
+      },
+
+      B: {
+        ...importedData.B,
+        players: teamB
+      }
+    };
+
+    // 元のExcelファイルを保持
+    window.matchWorkbookSource = originalFile;
+
+    // Bチームの背番号を分析画面へ反映
+    const bInput =
+      document.getElementById('teamBNumbers');
+
+    if (bInput) {
+
+      bInput.value =
+        teamB.map(p => p.number).join(', ');
+
+      bInput.dispatchEvent(new Event('input'));
+
+      document
+        .querySelectorAll('#goalTeamB .goal-member')
+        .forEach(badge => {
+
+          const player = teamB.find(
+            p => p.number === badge.textContent
+          );
+
+          if (player) {
+            badge.title = player.name;
+          }
+        });
+    }
+
+    // チーム名をゴール横に表示
+    const aSide =
+      document.getElementById('goalTeamA');
+
+    const bSide =
+      document.getElementById('goalTeamB');
+
+    if (aSide) {
+
+      aSide.previousElementSibling.textContent =
+        importedData.A.shortName || 'Aチーム';
+    }
+
+    if (bSide) {
+
+      bSide.previousElementSibling.textContent =
+        importedData.B.shortName || 'Bチーム';
+    }
+
+    render();
+
+    alert('Excelの選手登録を反映しました。');
+
+    document.getElementById('realGoal')
+      .scrollIntoView({ behavior: 'smooth' });
+  });
+
+})();
+</script>
 </body>
 </html>
