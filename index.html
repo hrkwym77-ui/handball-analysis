@@ -56,7 +56,7 @@ main > section:has(#realGoal) {
 <header>
 <h1>🤾 ハンドボール分析</h1>
 <div class="small" style="color:#dbeafe">試合記録・シュート分析・選手ランキング</div>
-</header>
+<nav style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px"><a href="timeline.html" target="_blank" rel="noopener" style="background:white;color:#123b63;padding:8px 14px;border-radius:8px;font-weight:bold;text-decoration:none">⑥ ランニングスコア</a><a href="summary.html" target="_blank" rel="noopener" style="background:white;color:#123b63;padding:8px 14px;border-radius:8px;font-weight:bold;text-decoration:none">⑦ 集計分析</a></nav></header>
 <main>
 <section class="card">
 <h2>① 選手登録</h2>
@@ -105,7 +105,12 @@ main > section:has(#realGoal) {
 <select id="selectedPlayer" style="width:100%;margin:8px 0">
 <option value="">選手を登録してください</option>
 </select>
-<div class="actions">
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+<label>試合期 <select id="reportPeriod"><option value="1">前半</option><option value="2">後半</option></select></label>
+<label>攻撃 <select id="reportAttack"><option>セット</option><option>速攻</option></select></label>
+<label>シュート分類 <select id="reportShot"><option value="">未分類</option><option>ロング</option><option>カットイン</option><option>サイド</option><option>ポスト</option><option>REB</option><option>PT</option><option>その他</option></select></label>
+<label>ミス分類 <select id="reportMiss"><option>その他</option><option>ライン</option><option>オーバー</option><option>パス</option><option>キャッチ</option><option>ダブル</option><option>チャージ</option><option>キック</option><option>ブロック</option><option>スロー</option></select></label>
+</div><div class="actions">
 <button class="success" onclick="record('goal')">⚽ シュート成功</button>
 <button onclick="record('save')">🧤 シュート失敗・GKセーブ</button>
 <button onclick="record('miss')">↗ シュートミス</button>
@@ -114,6 +119,7 @@ main > section:has(#realGoal) {
 <button onclick="record('turnover')">❌ ミス・ターンオーバー</button>
 <button onclick="record('block')">🛡 ブロック</button>
 <button onclick="record('seven')">🎯 7mスロー獲得</button>
+<button onclick="record('push')">押し込み</button>
 <button onclick="record('penalty')">🟨 退場・警告</button>
 </div>
 </section>
@@ -314,7 +320,7 @@ let tick=null;
 let matchDuration=1800;
 let shotType='goal';
 let shotPoints=[];
-const names={goal:'シュート成功',save:'シュート失敗・GKセーブ',miss:'シュートミス',assist:'アシスト',steal:'スティール',turnover:'ミス・ターンオーバー',block:'ブロック',seven:'7mスロー獲得',penalty:'退場・警告'};
+const names={goal:'シュート成功',save:'シュート失敗・GKセーブ',miss:'シュートミス',assist:'アシスト',steal:'スティール',turnover:'ミス・ターンオーバー',block:'ブロック',seven:'7mスロー獲得',penalty:'退場・警告',push:'押し込み'};
 const $=id=>document.getElementById(id);
 
 function addPlayer(){
@@ -345,7 +351,7 @@ function record(type,extra={}){
  const id=Number($('selectedPlayer').value);
  const player=state.players.find(p=>p.id===id);
  if(!player){alert('先に選手を選択してね');return}
- const e={id:Date.now()+Math.random(),type,playerId:id,playerName:player.name,playerNumber:player.number,playerTeam:player.team||'A',elapsedSeconds:Math.max(0,matchDuration-state.remaining),time:formatTime(),...extra};
+ const e={period:Number($('reportPeriod').value),attack:$('reportAttack').value,shotCategory:$('reportShot').value||'未分類',missCategory:$('reportMiss').value,id:Date.now()+Math.random(),type,playerId:id,playerName:player.name,playerNumber:player.number,playerTeam:player.team||'A',elapsedSeconds:Math.max(0,matchDuration-state.remaining),time:formatTime(),...extra};
  if(window.HBLink&&!window.HBLink.add(e))return;
  state.events.push(e);
  player.stats[type]=(player.stats[type]||0)+1;

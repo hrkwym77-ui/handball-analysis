@@ -14,7 +14,7 @@ const opener=make('button','記録用紙・Excel編集');opener.className='hb-op
 const section=make('section');section.id='hbWorkbook';section.hidden=true;section.setAttribute('aria-label','試合記録用紙の編集');section.innerHTML=`<div class="hb-head"><strong>試合記録用紙</strong><button id="hbClose" type="button">分析画面に戻る</button></div><div class="hb-tools"><button class="hb-primary" id="hbApply">選手登録を分析に反映</button><button id="hbSync">分析画面と再同期</button><button id="hbExport">Excel出力（簡易）</button><button id="hbPrint">表示範囲を印刷</button><small>分析の記録は自動反映・入力はこのブラウザに保存</small></div><div class="hb-formula"><input id="hbAddress" aria-label="セル番地" value="A1"><span>fx</span><input id="hbFormula" aria-label="セル値・数式" placeholder="セルを選択して直接入力"><button id="hbCommit">入力</button></div><div class="hb-nav"><select id="hbPreset" aria-label="表示範囲"></select><button id="hbPrev">前の行</button><button id="hbNext">次の行</button><input id="hbRange" aria-label="セル範囲" placeholder="A1:P50"><button id="hbGo">移動</button><label><input id="hbHidden" type="checkbox">非表示列も表示</label></div><div class="hb-sheet-scroll" id="hbGrid" tabindex="0" aria-label="編集可能な記録用紙"></div><div class="hb-tabs" id="hbTabs" role="tablist"></div><div class="hb-status" id="hbStatus" role="status">読み込み中…</div>`;document.body.append(section);
 const status=t=>$w('hbStatus').textContent=t;const grid=$w('hbGrid');
 const curr=()=>data.sheets[sheetIndex],name=()=>curr().name;
-function store(){try{localStorage.setItem(STORAGE,JSON.stringify({version:2,changes,synced,events:state.events,remaining:state.remaining,duration:matchDuration,shotPoints}));return true}catch(e){status('ブラウザに保存できませんでした。Excel出力で控えを保存してください。');return false}}
+function store(){try{localStorage.setItem(STORAGE,JSON.stringify({version:2,changes,synced,events:state.events,remaining:state.remaining,duration:matchDuration,shotPoints,reportPeriod:document.getElementById('reportPeriod')?.value}));return true}catch(e){status('ブラウザに保存できませんでした。Excel出力で控えを保存してください。');return false}}
 function applyChange(i,a,v){const s=data.sheets[i];const key=i+'!'+a;changes[key]=v; if(v===null||v==='')delete s.cells[a];else s.cells[a]=v}
 function saveChanges(){engine.reset();refreshAnalysis();return store()}
 async function init(){if(engine)return;if(loading)return loading;loading=(async()=>{
@@ -22,7 +22,7 @@ if(!H)throw Error('計算機能の読み込みに失敗しました。');
 const get=async path=>{let r=await fetch('publish-workbook/'+path);if(!r.ok)throw Error('記録用紙の読み込みに失敗しました。');return r.json()};
 data=await get('manifest.json');
 await Promise.all(data.sheets.map(async sheet=>{sheet.cells={};sheet.styles={};const parts=await Promise.all(sheet.parts.map(get));for(let part of parts)for(let [a,v,st] of part){if(v!==null)sheet.cells[a]=v;if(st)sheet.styles[a]=st}}));
-try{const saved=JSON.parse(localStorage.getItem(STORAGE)||'null');if(saved?.version===2){for(let[k,v]of Object.entries(saved.changes||{})){const m=/^([0-4])!([A-Z]+\d+)$/.exec(k);if(m&&(v===null||typeof v==='string'||typeof v==='number'||typeof v==='boolean'))applyChange(+m[1],m[2],v)}synced=saved.synced||{};state.events=Array.isArray(saved.events)?saved.events:[];if(Number.isFinite(saved.remaining))state.remaining=saved.remaining;if(Number.isFinite(saved.duration))matchDuration=saved.duration;shotPoints=Array.isArray(saved.shotPoints)?saved.shotPoints:[]}}catch(e){}
+try{const saved=JSON.parse(localStorage.getItem(STORAGE)||'null');if(saved?.version===2){for(let[k,v]of Object.entries(saved.changes||{})){const m=/^([0-4])!([A-Z]+\d+)$/.exec(k);if(m&&(v===null||typeof v==='string'||typeof v==='number'||typeof v==='boolean'))applyChange(+m[1],m[2],v)}synced=saved.synced||{};state.events=Array.isArray(saved.events)?saved.events:[];if(Number.isFinite(saved.remaining))state.remaining=saved.remaining;if(Number.isFinite(saved.duration))matchDuration=saved.duration;shotPoints=Array.isArray(saved.shotPoints)?saved.shotPoints:[];if(['1','2'].includes(saved.reportPeriod))document.getElementById('reportPeriod').value=saved.reportPeriod}}catch(e){}
 engine=new H.Engine(data);setupTabs();setSheet(0);refreshAnalysis();opener.textContent='記録用紙・Excel編集';})();try{await loading}catch(e){data=null;loading=null;throw e}}
 function setupTabs(){let box=$w('hbTabs');box.replaceChildren();data.sheets.forEach((s,i)=>{let b=make('button',s.name);b.type='button';b.setAttribute('role','tab');b.dataset.sheet=i;b.onclick=()=>setSheet(i);box.append(b)})}
 function setSheet(i){sheetIndex=i;range=ranges[i][0].slice(0,4);selected=H.addr(range[0],range[1]);$w('hbTabs').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-selected',String(i===j)));let preset=$w('hbPreset');preset.replaceChildren();ranges[i].forEach((r,k)=>{let o=make('option',r[4]);o.value=String(k);preset.append(o)});showRange();grid.scrollLeft=grid.scrollTop=0;status('セルを選択して数式バーで入力できます。ダブルクリックでも編集できます。')}
@@ -61,12 +61,13 @@ function refreshAnalysis(){
  document.getElementById('goalTeamA').previousElementSibling.textContent=good(ta)?String(ta):'Aチーム';
  document.getElementById('goalTeamB').previousElementSibling.textContent=good(tb)?String(tb):'Bチーム';
  let input=document.getElementById('teamBNumbers');input.value=b.map(p=>p.number).join(', ');render();input.dispatchEvent(new Event('input'));
+ try{localStorage.setItem('handball-reports-v1',JSON.stringify({teams:{A:{name:ta,players:a},B:{name:tb,players:b}},score:{A:state.our,B:state.opp},match:engine.get(first,'E2'),venue:engine.get(first,'E1'),events:state.events,period:Number(document.getElementById('reportPeriod')?.value||1)}))}catch(e){}
 }
 function rowUsed(r){return ['B','C','D','E','F','G','H'].some(c=>{let v=engine.raw(data.sheets[1].name,c+r);return v!==undefined&&v!==null&&v!==''})}
 const labels={goal:'得点',save:'GKセーブ',miss:'シュートミス',assist:'アシスト',steal:'スティール',turnover:'ミス',block:'ブロック',seven:'7mスロー獲得',penalty:'警告'};
 function addLinked(e){
  if(!engine){alert('記録用紙を読み込み中です。少し待ってください。');return false}
- if(!labels[e.type])return true;
+ if(!['goal','penalty'].includes(e.type)&&!(['save','miss'].includes(e.type)&&e.shotCategory==='PT'))return true;
  const team=e.playerTeam==='B'?'B':'A',first=data.sheets[0].name;
  const short=engine.get(first,team==='A'?'C9':'C11');
  if(!good(short)||!roster(team).some(p=>Number(p.number)===Number(e.playerNumber))){alert('選手名簿を確認してください。');return false}
@@ -74,7 +75,7 @@ function addLinked(e){
  if(row>=155){alert('記録用紙の入力欄がいっぱいです。');return false}
  row++;
  const seconds=Math.max(0,Math.floor(e.elapsedSeconds||0)),tm=String(Math.floor(seconds/60)).padStart(2,'0')+String(seconds%60).padStart(2,'0');
- const vals={B:short,C:Number(e.playerNumber),D:e.type==='penalty'?(e.penaltyLabel||'警告'):labels[e.type],E:tm};
+ const vals={B:short,C:Number(e.playerNumber),D:e.type==='penalty'?(e.penaltyLabel||'警告'):e.shotCategory==='PT'?(e.type==='goal'?'7m得点':'7m失敗'):labels[e.type],E:tm};
  for(let [c,v]of Object.entries(vals))applyChange(1,c+row,v);
  synced[e.id]={row,vals};engine.reset();return true;
 }
