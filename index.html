@@ -311,12 +311,14 @@ main > section:has(#realGoal) {
 <script>
 const state={players:[],events:[],our:0,opp:0,remaining:1800,running:false};
 let tick=null;
+let matchDuration=1800;
 let shotType='goal';
 let shotPoints=[];
 const names={goal:'シュート成功',save:'シュート失敗・GKセーブ',miss:'シュートミス',assist:'アシスト',steal:'スティール',turnover:'ミス・ターンオーバー',block:'ブロック',seven:'7mスロー獲得',penalty:'退場・警告'};
 const $=id=>document.getElementById(id);
 
 function addPlayer(){
+ if(window.HBLink){alert('選手は記録用紙の選手マスターで登録してください。');document.querySelector('.hb-open-button')?.click();return;}
  const name=$('playerName').value.trim();
  const number=$('playerNumber').value.trim();
  if(!name){alert('選手名を入力してね');return}
@@ -326,6 +328,7 @@ function addPlayer(){
  render();
 }
 function removePlayer(id){
+ if(window.HBLink){alert('選手名簿は記録用紙で変更してください。');return;}
  if(!confirm('この選手を削除しますか？過去の記録も集計対象から外れます。'))return;
  state.players=state.players.filter(p=>p.id!==id);
  render();
@@ -333,21 +336,24 @@ function removePlayer(id){
 function renderPlayers(){
  $('players').innerHTML=state.players.map(p=>`<span class="player-chip">#${esc(p.number||'-')} ${esc(p.name)} <button onclick="removePlayer(${p.id})" aria-label="選手削除">×</button></span>`).join('')||'<span class="small">選手はまだ登録されていません。</span>';
  const old=$('selectedPlayer').value;
- $('selectedPlayer').innerHTML='<option value="">選手を選択</option>'+state.players.map(p=>`<option value="${p.id}">#${esc(p.number||'-')} ${esc(p.name)}</option>`).join('');
+ $('selectedPlayer').innerHTML='<option value="">選手を選択</option>'+state.players.map(p=>`<option value="${p.id}" data-team="${p.team==='B'?'B':'A'}" data-number="${esc(p.number||'-')}">#${esc(p.number||'-')} ${esc(p.name)} (${p.team==='B'?'B':'A'})</option>`).join('');
  if(state.players.some(p=>String(p.id)===old))$('selectedPlayer').value=old;
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function record(type,extra={}){
+ if(type==='penalty'&&window.HBLink){let v=prompt('罰則を入力：警告 / 退場 / 失格 / 失格報告書','警告');if(!['警告','退場','失格','失格報告書'].includes(v))return;extra={...extra,penaltyLabel:v};}
  const id=Number($('selectedPlayer').value);
  const player=state.players.find(p=>p.id===id);
  if(!player){alert('先に選手を選択してね');return}
- const e={type,playerId:id,playerName:player.name,time:formatTime(),...extra};
+ const e={id:Date.now()+Math.random(),type,playerId:id,playerName:player.name,playerNumber:player.number,playerTeam:player.team||'A',elapsedSeconds:Math.max(0,matchDuration-state.remaining),time:formatTime(),...extra};
+ if(window.HBLink&&!window.HBLink.add(e))return;
  state.events.push(e);
  player.stats[type]=(player.stats[type]||0)+1;
- if(type==='goal')state.our++;
- render();
+ if(type==='goal'){if(player.team==='B')state.opp++;else state.our++;}
+ if(window.HBLink)window.HBLink.refresh();else render();
 }
 function adjustScore(team,amount){
+ if(window.HBLink){alert('連携中は選手のゴール記録、または記録用紙から得点を変更してください。');return;}
  if(team==='our')state.our=Math.max(0,state.our+amount);
  else state.opp=Math.max(0,state.opp+amount);
  state.events.push({type:'score',team,amount,description:(team==='our'?'自チーム':'相手チーム')+'スコア '+(amount>0?'+':'')+amount,time:formatTime()});
@@ -360,7 +366,7 @@ function renderStats(){
  $('totalRate').textContent=(shots?Math.round(goals/shots*100):0)+'%';
  $('stats').innerHTML=state.players.map(p=>{
  const s=p.stats,n=s.goal+s.save+s.miss;
- return `<tr><td>#${esc(p.number||'-')} ${esc(p.name)}</td><td>${s.goal}</td><td>${n}</td><td>${n?Math.round(s.goal/n*100):0}%</td><td>${s.assist}</td><td>${s.turnover}</td></tr>`;
+ return `<tr><td>${p.team==='B'?'B':'A'} #${esc(p.number||'-')} ${esc(p.name)}</td><td>${s.goal}</td><td>${n}</td><td>${n?Math.round(s.goal/n*100):0}%</td><td>${s.assist}</td><td>${s.turnover}</td></tr>`;
  }).join('')||'<tr><td colspan="6">選手を登録してください</td></tr>';
  const sorted=[...state.players].sort((a,b)=>b.stats.goal-a.stats.goal);
  $('ranking').innerHTML=sorted.length?sorted.map((p,i)=>`${i+1}位　${esc(p.name)}：${p.stats.goal}得点`).join('<br>'):'まだ記録がありません。';
@@ -378,26 +384,29 @@ function render(){
  renderPlayers();renderStats();renderHistory();drawMarks();updateTimer();
 }
 function undo(){
- const e=state.events.pop();
+ const e=state.events[state.events.length-1];
  if(!e){alert('取り消せる記録がありません');return}
+ if(window.HBLink&&!window.HBLink.remove(e))return;
+ state.events.pop();
  if(e.type==='score'){
  if(e.team==='our')state.our=Math.max(0,state.our-e.amount);
  else state.opp=Math.max(0,state.opp-e.amount);
  }else if(e.type==='shot'){
- shotPoints=shotPoints.filter(p=>p.eventId!==e.id);
+ shotPoints=shotPoints.filter(p=>p.id!==e.id&&p.eventId!==e.id);
  }else{
  const p=state.players.find(p=>p.id===e.playerId);
  if(p)p.stats[e.type]=Math.max(0,(p.stats[e.type]||0)-1);
- if(e.type==='goal')state.our=Math.max(0,state.our-1);
+ if(e.type==='goal'){if(e.playerTeam==='B')state.opp=Math.max(0,state.opp-1);else state.our=Math.max(0,state.our-1);}
  }
- render();
+ if(window.HBLink)window.HBLink.refresh();else render();
 }
 function resetMatch(){
- if(!confirm('スコア、タイマー、すべての試合記録をリセットしますか？選手登録は残ります。'))return;
- pauseTimer();state.events=[];state.our=0;state.opp=0;state.remaining=1800;
+ if(!confirm('スコア、タイマー、記録用紙の試合データ（元のサンプル含む）をリセットしますか？選手と書式は残ります。'))return;
+ if(window.HBLink&&!window.HBLink.clear())return;
+ pauseTimer();state.events=[];state.our=0;state.opp=0;state.remaining=1800;matchDuration=1800;
  shotPoints=[];
  state.players.forEach(p=>Object.keys(p.stats).forEach(k=>p.stats[k]=0));
- render();
+ if(window.HBLink)window.HBLink.refresh();else render();
 }
 function formatTime(){return new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
 function updateTimer(){
@@ -417,11 +426,11 @@ function toggleTimer(){
  updateTimer();
 }
 function pauseTimer(){state.running=false;if(tick){clearInterval(tick);tick=null}updateTimer()}
-function resetTimer(){pauseTimer();state.remaining=1800;updateTimer()}
+function resetTimer(){pauseTimer();state.remaining=1800;matchDuration=1800;updateTimer()}
 function setTimer(){
  const m=Number($('minutes').value);
  if(!Number.isFinite(m)||m<1||m>120){alert('1〜120分で設定してね');return}
- pauseTimer();state.remaining=Math.round(m*60);updateTimer();
+ pauseTimer();state.remaining=Math.round(m*60);matchDuration=state.remaining;updateTimer();
 }
 $('court')?.addEventListener('click',ev=>{
  const rect=$('court').getBoundingClientRect();
@@ -558,7 +567,7 @@ render();
     area.replaceChildren();
 
     Array.from(select.options).forEach(option => {
-      if (!option.value) return;
+      if (!option.value || option.dataset.team === 'B') return;
 
       const button = document.createElement('button');
       button.className = 'goal-member goal-member-a';
@@ -573,6 +582,7 @@ render();
       button.onclick = () => {
         select.value = option.value;
         renderTeamA();
+        renderTeamB();
       };
 
       area.appendChild(button);
@@ -588,7 +598,18 @@ render();
 
     area.replaceChildren();
 
-    [...new Set(numbers)].forEach(number => {
+    const registered = Array.from(select.options).filter(o => o.value && o.dataset.team === 'B');
+    const known = new Set();
+    registered.forEach(option => {
+      const number = option.dataset.number; known.add(number);
+      const badge = document.createElement('button');
+      badge.type = 'button'; badge.className = 'goal-member goal-member-b';
+      badge.textContent = number; badge.title = option.textContent;
+      if (select.value === option.value) badge.classList.add('goal-member-selected');
+      badge.onclick = () => { select.value = option.value; renderTeamA(); renderTeamB(); };
+      area.appendChild(badge);
+    });
+    [...new Set(numbers)].filter(number => !known.has(number)).forEach(number => {
       const badge = document.createElement('span');
       badge.className = 'goal-member goal-member-b';
       badge.textContent = number;
@@ -596,12 +617,12 @@ render();
     });
   }
 
-  new MutationObserver(renderTeamA).observe(select, {
+  new MutationObserver(() => { renderTeamA(); renderTeamB(); }).observe(select, {
     childList: true,
     subtree: true
   });
 
-  select.addEventListener('change', renderTeamA);
+  select.addEventListener('change', () => { renderTeamA(); renderTeamB(); });
 
   document.getElementById('teamBNumbers')
     .addEventListener('input', renderTeamB);
@@ -1251,13 +1272,13 @@ render();
     }
 
     // Aチームを既存の記録機能へ登録
-    state.players = teamA.map((player, i) => ({
+    state.players = [...teamA.map(p=>({...p,team:'A'})), ...teamB.map(p=>({...p,team:'B'}))].map((player, i) => ({
 
       id: Date.now() + i,
 
       name: player.name,
       number: player.number,
-      team: 'A',
+      team: player.team,
       captain: player.captain,
 
       stats: {
@@ -1347,5 +1368,8 @@ render();
 
 })();
 </script>
+<script src="workbook-engine.js"></script>
+
+<script src="workbook-editor.js"></script>
 </body>
 </html>

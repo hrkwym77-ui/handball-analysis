@@ -1,0 +1,102 @@
+(function(){
+'use strict';
+const H=globalThis.HBWorkbook;let data,engine,sheetIndex=0,range=[1,1,53,16],selected='A1',changes={},synced={},loading=null,selectedPeriod='前半';
+const $w=id=>document.getElementById(id), make=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e};
+const STORAGE='handball-workbook-v2';
+const ranges=[[[1,1,50,16,'試合情報・選手'],[53,1,105,18,'チーム・選手マスター'],[554,28,609,58,'公式記録用紙']],[[1,1,55,33,'記録入力'],[55,1,110,33,'記録入力（続き）'],[110,1,165,33,'記録入力（続き）'],[189,107,243,136,'重ね印刷']],[[1,1,55,31,'公式記録用紙']],[[1,1,66,31,'ランニングスコア']],[[1,1,66,31,'ランニングスコア2']]];
+const style=document.createElement('style');style.textContent=`
+#hbWorkbook[hidden]{display:none!important}#hbWorkbook{position:fixed;inset:0;z-index:10000;background:#fff;color:#172033;display:flex;flex-direction:column;font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif;text-align:left}
+#hbWorkbook *{box-sizing:border-box}#hbWorkbook button{border:1px solid #cbd5e1;background:#fff;padding:7px 10px;border-radius:5px;white-space:nowrap;font-size:13px}#hbWorkbook button.hb-primary{background:#1769aa;color:#fff;border-color:#1769aa}#hbWorkbook button:disabled{opacity:.45;cursor:not-allowed}#hbWorkbook input,#hbWorkbook select{border:1px solid #bac8d6;background:#fff;padding:5px 6px;font-size:13px;border-radius:4px;min-width:0}
+.hb-head{background:#123b63;color:#fff;display:flex;align-items:center;gap:8px;padding:11px 14px;flex-wrap:wrap}.hb-head strong{font-size:17px;margin-right:auto}.hb-tools,.hb-formula,.hb-nav{padding:8px 12px;display:flex;align-items:center;flex-wrap:wrap;gap:6px;background:#f6f8fa;border-bottom:1px solid #d6dee8}.hb-tools small{font-size:12px;color:#475569}.hb-formula{flex-wrap:nowrap}.hb-formula #hbFormula{flex:1}.hb-formula #hbAddress{width:75px}.hb-nav{font-size:12px}.hb-nav #hbRange{width:130px}.hb-sheet-scroll{flex:1;overflow:auto;min-height:0;background:#fff;overscroll-behavior:contain}.hb-grid{border-collapse:collapse;table-layout:fixed;width:max-content;font-size:13px;background:white}.hb-grid td,.hb-grid th{padding:1px 3px;overflow:hidden;white-space:pre;box-sizing:border-box;border:1px solid #dbe2e7;line-height:1.15;text-align:left;min-width:0;font-weight:400}.hb-grid th{background:#eef2f5;color:#526273;text-align:center;font-size:11px;position:sticky;z-index:1;top:0}.hb-grid tbody th{left:0;top:auto}.hb-grid td[data-ref]{cursor:cell;outline:none;max-width:190px}.hb-grid td.hb-cell-active{outline:2px solid #1769aa;outline-offset:-2px;background:#eef6ff!important;position:relative}.hb-grid td.hb-error{color:#b91c1c!important}.hb-grid td.hb-formula-cell{color:#43586b}.hb-tabs{display:flex;overflow-x:auto;background:#edf2f6;border-top:1px solid #ccd7e2;padding:5px 8px;gap:3px}.hb-tabs button[aria-selected=true]{background:white;color:#123b63;border-bottom:3px solid #1769aa;font-weight:800}.hb-status{padding:6px 12px;color:#475569;font-size:12px;min-height:26px;background:#f8fafc}.hb-cell-visible{white-space:normal!important;overflow-wrap:anywhere}.hb-open-button{margin-top:8px;background:#fff;color:#123b63;border-radius:8px;padding:8px 14px}.hb-optional-upload{display:none}
+@media print{body>*{display:none!important}body>#hbWorkbook{display:block!important;position:static;overflow:visible;background:#fff}.hb-head,.hb-tools,.hb-formula,.hb-nav,.hb-tabs,.hb-status,.hb-grid th{display:none!important}.hb-sheet-scroll{overflow:visible}.hb-grid{font-size:9px;print-color-adjust:exact;-webkit-print-color-adjust:exact}.hb-grid td{outline:none!important}.hb-grid td.hb-cell-active{background:transparent!important}@page{size:landscape;margin:7mm}}
+`;document.head.append(style);
+const opener=make('button','記録用紙・Excel編集');opener.className='hb-open-button';opener.type='button';document.querySelector('header')?.appendChild(opener);
+const section=make('section');section.id='hbWorkbook';section.hidden=true;section.setAttribute('aria-label','試合記録用紙の編集');section.innerHTML=`<div class="hb-head"><strong>試合記録用紙</strong><button id="hbClose" type="button">分析画面に戻る</button></div><div class="hb-tools"><button class="hb-primary" id="hbApply">選手登録を分析に反映</button><button id="hbSync">分析画面と再同期</button><button id="hbExport">Excel出力（簡易）</button><button id="hbPrint">表示範囲を印刷</button><small>分析の記録は自動反映・入力はこのブラウザに保存</small></div><div class="hb-formula"><input id="hbAddress" aria-label="セル番地" value="A1"><span>fx</span><input id="hbFormula" aria-label="セル値・数式" placeholder="セルを選択して直接入力"><button id="hbCommit">入力</button></div><div class="hb-nav"><select id="hbPreset" aria-label="表示範囲"></select><button id="hbPrev">前の行</button><button id="hbNext">次の行</button><input id="hbRange" aria-label="セル範囲" placeholder="A1:P50"><button id="hbGo">移動</button><label><input id="hbHidden" type="checkbox">非表示列も表示</label></div><div class="hb-sheet-scroll" id="hbGrid" tabindex="0" aria-label="編集可能な記録用紙"></div><div class="hb-tabs" id="hbTabs" role="tablist"></div><div class="hb-status" id="hbStatus" role="status">読み込み中…</div>`;document.body.append(section);
+const status=t=>$w('hbStatus').textContent=t;const grid=$w('hbGrid');
+const curr=()=>data.sheets[sheetIndex],name=()=>curr().name;
+function store(){try{localStorage.setItem(STORAGE,JSON.stringify({version:2,changes,synced,events:state.events,remaining:state.remaining,duration:matchDuration,shotPoints}));return true}catch(e){status('ブラウザに保存できませんでした。Excel出力で控えを保存してください。');return false}}
+function applyChange(i,a,v){const s=data.sheets[i];const key=i+'!'+a;changes[key]=v; if(v===null||v==='')delete s.cells[a];else s.cells[a]=v}
+function saveChanges(){engine.reset();refreshAnalysis();return store()}
+async function init(){if(engine)return;if(loading)return loading;loading=(async()=>{
+if(!H)throw Error('計算機能の読み込みに失敗しました。');
+const get=async path=>{let r=await fetch('publish-workbook/'+path);if(!r.ok)throw Error('記録用紙の読み込みに失敗しました。');return r.json()};
+data=await get('manifest.json');
+await Promise.all(data.sheets.map(async sheet=>{sheet.cells={};sheet.styles={};const parts=await Promise.all(sheet.parts.map(get));for(let part of parts)for(let [a,v,st] of part){if(v!==null)sheet.cells[a]=v;if(st)sheet.styles[a]=st}}));
+try{const saved=JSON.parse(localStorage.getItem(STORAGE)||'null');if(saved?.version===2){for(let[k,v]of Object.entries(saved.changes||{})){const m=/^([0-4])!([A-Z]+\d+)$/.exec(k);if(m&&(v===null||typeof v==='string'||typeof v==='number'||typeof v==='boolean'))applyChange(+m[1],m[2],v)}synced=saved.synced||{};state.events=Array.isArray(saved.events)?saved.events:[];if(Number.isFinite(saved.remaining))state.remaining=saved.remaining;if(Number.isFinite(saved.duration))matchDuration=saved.duration;shotPoints=Array.isArray(saved.shotPoints)?saved.shotPoints:[]}}catch(e){}
+engine=new H.Engine(data);setupTabs();setSheet(0);refreshAnalysis();opener.textContent='記録用紙・Excel編集';})();try{await loading}catch(e){data=null;loading=null;throw e}}
+function setupTabs(){let box=$w('hbTabs');box.replaceChildren();data.sheets.forEach((s,i)=>{let b=make('button',s.name);b.type='button';b.setAttribute('role','tab');b.dataset.sheet=i;b.onclick=()=>setSheet(i);box.append(b)})}
+function setSheet(i){sheetIndex=i;range=ranges[i][0].slice(0,4);selected=H.addr(range[0],range[1]);$w('hbTabs').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-selected',String(i===j)));let preset=$w('hbPreset');preset.replaceChildren();ranges[i].forEach((r,k)=>{let o=make('option',r[4]);o.value=String(k);preset.append(o)});showRange();grid.scrollLeft=grid.scrollTop=0;status('セルを選択して数式バーで入力できます。ダブルクリックでも編集できます。')}
+function showRange(){const s=curr();let [r1,c1,r2,c2]=range;let visible=[];for(let c=c1;c<=c2;c++)if($w('hbHidden').checked||!s.widths[c]?.hidden)visible.push(c);if(!visible.length)return;let table=make('table');table.className='hb-grid';let colgroup=make('colgroup');let corner=make('col');corner.style.width='38px';colgroup.append(corner);for(let c of visible){let col=make('col');col.style.width=Math.max(24,Math.min(240,s.widths[c]?.w||72))+'px';colgroup.append(col)}table.append(colgroup);let head=make('thead'),headrow=make('tr');headrow.append(make('th',''));for(let c of visible)headrow.append(make('th',H.colName(c)));head.append(headrow);table.append(head);let body=make('tbody');const mergeByCell=new Map(),covered=new Set();for(let m of s.merges){const [ar,ac,br,bc]=m;if(ar<r1||ar>r2||ac<c1||ac>c2||!visible.includes(ac))continue;const vc=visible.filter(c=>c>=ac&&c<=bc);const rs=Math.min(br,r2)-ar+1;mergeByCell.set(H.addr(ar,ac),[rs,vc.length]);for(let rr=ar;rr<ar+rs;rr++)for(let cc of vc)if(rr!==ar||cc!==ac)covered.add(H.addr(rr,cc))}
+for(let r=r1;r<=r2;r++){if(s.heights[r]?.hidden&&!$w('hbHidden').checked)continue;let tr=make('tr');tr.style.height=Math.max(20,s.heights[r]?.h||21)+'px';let rowh=make('th',String(r));tr.append(rowh);for(let c of visible){let a=H.addr(r,c);if(covered.has(a))continue;let td=make('td');td.dataset.ref=a;td.tabIndex=-1;let span=mergeByCell.get(a);if(span){td.rowSpan=span[0];td.colSpan=span[1]};let st=data.styles[s.styles[a]]||{};if(st.sz)td.style.fontSize=Math.max(10,st.sz*1.333)+'px';if(st.b)td.style.fontWeight='bold';if(st.i)td.style.fontStyle='italic';if(st.bg)td.style.background=st.bg;if(st.fg)td.style.color=st.fg;if(st.align&&['left','right','center','justify'].includes(st.align))td.style.textAlign=st.align;if(st.valign)td.style.verticalAlign=st.valign==='center'?'middle':st.valign;if(st.wrap)td.classList.add('hb-cell-visible');for(let [side,b]of Object.entries(st.borders||{}))td.style.setProperty('border-'+side,b[0]+'px solid '+b[1]);let raw=engine.raw(name(),a),v=engine.get(name(),a);if(typeof raw==='string'&&raw.startsWith('='))td.classList.add('hb-formula-cell');if(H.isErr(v))td.classList.add('hb-error');td.textContent=H.format(v,st.fmt);if(td.textContent)td.title=td.textContent;tr.append(td)}body.append(tr)}table.append(body);grid.replaceChildren(table);$w('hbRange').value=H.addr(r1,c1)+':'+H.addr(r2,c2);selectCell(selected,false)}
+function selectCell(a,focus){selected=a.toUpperCase();$w('hbAddress').value=selected;$w('hbFormula').value=String(engine.raw(name(),selected)??'');grid.querySelectorAll('.hb-cell-active').forEach(td=>{td.classList.remove('hb-cell-active');td.tabIndex=-1});let td=grid.querySelector('[data-ref="'+selected+'"]');if(td){td.classList.add('hb-cell-active');td.tabIndex=0;if(focus)td.focus({preventScroll:true})}}
+function parseInput(v,i,a){if(v==='')return null;if(v.startsWith('='))return v;if(/^\d{4}-\d{2}-\d{2}$/.test(v)){let d=new Date(v+'T00:00:00Z');if(!isNaN(+d))return Math.round((+d-Date.UTC(1899,11,30))/86400000)}if(i===1&&/^E\d+$/.test(a))return v;if(/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(v))return Number(v);return v}
+function commitValue(){if(!engine||!H.coords(selected))return;let v=parseInput($w('hbFormula').value,sheetIndex,selected);applyChange(sheetIndex,selected,v);const ok=saveChanges();showRange();if(ok)status('セル '+selected+' を更新しました。')}
+function move(a){if(!engine)return;let p=H.coords(a);if(!p||p[0]>curr().rows||p[1]>curr().cols){status('シート内のセル番地を入力してください。');return}if(p[0]<range[0]||p[0]>range[2]||p[1]<range[1]||p[1]>range[3]){range=[p[0],Math.max(1,p[1]-2),Math.min(curr().rows,p[0]+49),Math.min(curr().cols,p[1]+24)];selected=a;showRange();grid.scrollTop=grid.scrollLeft=0}else selectCell(a,true)}
+$w('hbPreset').onchange=()=>{range=ranges[sheetIndex][+$w('hbPreset').value].slice(0,4);selected=H.addr(range[0],range[1]);showRange();grid.scrollLeft=grid.scrollTop=0};$w('hbHidden').onchange=()=>showRange();$w('hbCommit').onclick=commitValue;$w('hbFormula').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();commitValue();selectCell(selected,true)}};$w('hbAddress').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();move($w('hbAddress').value.trim().toUpperCase())}};$w('hbGo').onclick=()=>{let m=$w('hbRange').value.toUpperCase().split(':').map(H.coords);if(!m[0]){status('A1:P50 のように範囲を指定してください。');return}let a=m[0],b=m[1]||[a[0]+49,a[1]+24];if(!b||a[0]>curr().rows||a[1]>curr().cols||b[0]<a[0]||b[1]<a[1])return;range=[a[0],a[1],Math.min(curr().rows,b[0],a[0]+89),Math.min(curr().cols,b[1],a[1]+75)];selected=H.addr(...a);showRange();grid.scrollLeft=grid.scrollTop=0};function pageRows(delta){let n=range[2]-range[0]+1,r=Math.max(1,Math.min(curr().rows-n+1,range[0]+delta*n));range=[r,range[1],Math.min(curr().rows,r+n-1),range[3]];selected=H.addr(r,range[1]);showRange();grid.scrollTop=0}$w('hbPrev').onclick=()=>pageRows(-1);$w('hbNext').onclick=()=>pageRows(1);
+grid.addEventListener('click',e=>{let td=e.target.closest('[data-ref]');if(td)selectCell(td.dataset.ref,true)});grid.addEventListener('dblclick',e=>{let td=e.target.closest('[data-ref]');if(td){selectCell(td.dataset.ref,false);$w('hbFormula').focus();$w('hbFormula').select()}});grid.addEventListener('keydown',e=>{if(!engine)return;let p=H.coords(selected);let d={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1],Enter:[1,0],Tab:[0,e.shiftKey?-1:1]}[e.key];if(d){e.preventDefault();move(H.addr(Math.max(1,p[0]+d[0]),Math.max(1,p[1]+d[1])));return}if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();$w('hbFormula').value='';commitValue();selectCell(selected,true)}else if(e.key==='F2'){e.preventDefault();$w('hbFormula').focus()}else if(e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey){$w('hbFormula').value=e.key;$w('hbFormula').focus();e.preventDefault()}});grid.addEventListener('paste',e=>{if(!engine)return;let txt=e.clipboardData?.getData('text/plain');if(txt==null)return;e.preventDefault();let [r,c]=H.coords(selected),lines=txt.replace(/\r/g,'').replace(/\n$/,'').split('\n');let n=0;lines.slice(0,500).forEach((line,dy)=>line.split('\t').slice(0,80).forEach((v,dx)=>{if(r+dy<=curr().rows&&c+dx<=curr().cols){let a=H.addr(r+dy,c+dx);applyChange(sheetIndex,a,parseInput(v,sheetIndex,a));n++}}));const ok=saveChanges();showRange();if(ok)status(n+' セルを貼り付けました。')});
+function close(){section.hidden=true;document.body.style.overflow=''};$w('hbClose').onclick=close;opener.onclick=async()=>{section.hidden=false;document.body.style.overflow='hidden';try{await init();if(data)showRange()}catch(e){status(e.message||'読み込みに失敗しました。')}};
+const legacy=document.querySelector('.excel-registration');if(legacy){let quick=make('button','5枚の記録用紙を開く');quick.type='button';quick.className='primary';quick.style.marginBottom='10px';quick.onclick=()=>opener.click();legacy.before(quick);let details=make('details');details.style.marginBottom='12px';let summary=make('summary','既存のExcelファイルを読み込む（任意）');details.append(summary);legacy.before(details);details.append(legacy);details.hidden=true;}
+// Apply selected match roster, not hidden master roster, to the analysis view.
+function roster(team){let s=data.sheets[0].name, cols=team==='A'?['A','B','C']:['D','E','F'],result=[];for(let r=18;r<=33;r++){let [num,n,cap]=cols.map(c=>engine.get(s,c+r));if(n===0||n===null||n===''||H.isErr(n)||!/^\d{1,2}$/.test(String(num)))continue;result.push({number:String(num),name:String(n),captain:String(cap).toLowerCase()==='c',team})}return result}
+// Read the selected official roster and calculated scores directly from the workbook.
+const stats0=()=>({goal:0,save:0,miss:0,assist:0,steal:0,turnover:0,block:0,seven:0,penalty:0});
+const good=v=>v!=null&&!H.isErr(v)&&v!=='';
+const nval=v=>good(v)&&Number.isFinite(Number(v))?Number(v):0;
+function refreshAnalysis(){
+ if(!engine)return;
+ const first=data.sheets[0].name,second=data.sheets[1].name;
+ const a=roster('A'),b=roster('B');
+ const ta=engine.get(first,'C9'),tb=engine.get(first,'C11');
+ window.matchRegistration={A:{shortName:ta,players:a},B:{shortName:tb,players:b}};
+ const old=state.players;
+ state.players=[...a,...b].map(p=>{
+   const id=(p.team==='B'?2000:1000)+Number(p.number), stats=stats0();
+   const prior=old.find(x=>x.team===p.team&&Number(x.number)===Number(p.number));
+   const r0=p.team==='A'?'R':'Y',gcol=p.team==='A'?'S':'Z';
+   for(let r=10;r<=25;r++)if(Number(engine.get(second,r0+r))===Number(p.number)){stats.goal=nval(engine.get(second,gcol+r));break;}
+   for(const e of state.events)if(e.playerTeam===p.team&&Number(e.playerNumber)===Number(p.number)&&e.type!=='goal'&&stats[e.type]!==undefined)stats[e.type]++;
+   return {...p,id:prior?.id??id,stats};
+ });
+ state.our=nval(engine.get(second,'S27'));state.opp=nval(engine.get(second,'Z27'));
+ document.getElementById('goalTeamA').previousElementSibling.textContent=good(ta)?String(ta):'Aチーム';
+ document.getElementById('goalTeamB').previousElementSibling.textContent=good(tb)?String(tb):'Bチーム';
+ let input=document.getElementById('teamBNumbers');input.value=b.map(p=>p.number).join(', ');render();input.dispatchEvent(new Event('input'));
+}
+function rowUsed(r){return ['B','C','D','E','F','G','H'].some(c=>{let v=engine.raw(data.sheets[1].name,c+r);return v!==undefined&&v!==null&&v!==''})}
+const labels={goal:'得点',save:'GKセーブ',miss:'シュートミス',assist:'アシスト',steal:'スティール',turnover:'ミス',block:'ブロック',seven:'7mスロー獲得',penalty:'警告'};
+function addLinked(e){
+ if(!engine){alert('記録用紙を読み込み中です。少し待ってください。');return false}
+ if(!labels[e.type])return true;
+ const team=e.playerTeam==='B'?'B':'A',first=data.sheets[0].name;
+ const short=engine.get(first,team==='A'?'C9':'C11');
+ if(!good(short)||!roster(team).some(p=>Number(p.number)===Number(e.playerNumber))){alert('選手名簿を確認してください。');return false}
+ let row=10;for(let r=11;r<=155;r++)if(rowUsed(r))row=r;
+ if(row>=155){alert('記録用紙の入力欄がいっぱいです。');return false}
+ row++;
+ const seconds=Math.max(0,Math.floor(e.elapsedSeconds||0)),tm=String(Math.floor(seconds/60)).padStart(2,'0')+String(seconds%60).padStart(2,'0');
+ const vals={B:short,C:Number(e.playerNumber),D:e.type==='penalty'?(e.penaltyLabel||'警告'):labels[e.type],E:tm};
+ for(let [c,v]of Object.entries(vals))applyChange(1,c+row,v);
+ synced[e.id]={row,vals};engine.reset();return true;
+}
+function removeLinked(e){
+ const rec=synced[e.id];if(!rec)return true;
+ if(!engine)return false;
+ const second=data.sheets[1].name;
+ if(Object.entries(rec.vals).some(([c,v])=>engine.raw(second,c+rec.row)!==v)){alert('シート側で該当記録が編集されています。シートで直接修正してください。');return false}
+ for(let c of Object.keys(rec.vals))applyChange(1,c+rec.row,null);
+ delete synced[e.id];engine.reset();return true;
+}
+function clearMatch(){
+ if(!engine)return false;
+ for(let r=11;r<=155;r++)for(let c of ['B','C','D','E','F','G','H'])if(engine.raw(data.sheets[1].name,c+r)!=null)applyChange(1,c+r,null);
+ for(let c of ['B','C','D','E','F','G','H','J','K','L','M','N','O','P'])applyChange(1,c+'4',null);
+ synced={};engine.reset();return true;
+}
+window.HBLink={add:addLinked,remove:removeLinked,clear:clearMatch,refresh:()=>{refreshAnalysis();store()},ready:()=>!!engine};
+$w('hbApply').onclick=()=>{if(!engine)return;refreshAnalysis();store();close();};
+$w('hbSync').onclick=()=>{if(!engine)return;refreshAnalysis();showRange();status('分析画面と記録用紙を再同期しました。');};
+opener.textContent='記録用紙を準備中…';
+init().catch(e=>{opener.textContent='記録用紙・Excel編集（再試行）';status(e.message)});
+$w('hbPrint').onclick=()=>{if(engine)window.print()};
+$w('hbExport').onclick=()=>{if(!engine)return;if(!globalThis.XLSX){status('Excel出力ライブラリを読み込めません。ブラウザ保存と印刷は利用できます。');return}try{let book=XLSX.utils.book_new();data.sheets.forEach(s=>{let ws={};for(let[a,v]of Object.entries(s.cells)){if(typeof v==='string'&&v.startsWith('=')){let val=engine.get(s.name,a);ws[a]={f:v.slice(1),t:typeof val==='number'?'n':typeof val==='boolean'?'b':'s',v:H.isErr(val)?val.error:val??''}}else ws[a]={t:typeof v==='number'?'n':typeof v==='boolean'?'b':'s',v};let fmt=data.styles[s.styles[a]]?.fmt;if(fmt)ws[a].z=fmt}ws['!ref']='A1:'+H.addr(s.rows,s.cols);ws['!merges']=s.merges.map(([r,c,rr,cc])=>({s:{r:r-1,c:c-1},e:{r:rr-1,c:cc-1}}));ws['!cols']=Array.from({length:s.cols},(_,i)=>({wpx:s.widths[i+1]?.w||72,hidden:!!s.widths[i+1]?.hidden}));ws['!rows']=Array.from({length:s.rows},(_,i)=>({hpx:s.heights[i+1]?.h||20,hidden:!!s.heights[i+1]?.hidden}));XLSX.utils.book_append_sheet(book,ws,s.name)});book.Workbook={CalcPr:{calcMode:'auto',fullCalcOnLoad:true}};XLSX.writeFile(book,'ハンドボール記録用紙.xlsx');status('5シートをExcel出力しました。色・罫線・印刷設定などは簡易版です。') }catch(e){status('Excel出力に失敗しました：'+e.message)}};
+})();
