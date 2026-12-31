@@ -449,5 +449,163 @@ function exportCSV(){
 }
 render();
 </script>
-</body>
+<style>
+.goal-team-layout {
+  display: grid;
+  grid-template-columns: 16% minmax(0, 1fr) 16%;
+  gap: 8px;
+  align-items: start;
+}
+
+.goal-team-side {
+  background: #e2e8f0;
+  border-radius: 8px;
+  padding: 6px;
+  min-height: 100%;
+  text-align: center;
+}
+
+.goal-team-title {
+  font-size: 13px;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+
+.goal-team-members {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.goal-member {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: white;
+  font-weight: bold;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.goal-member-a {
+  background: #50ad89;
+}
+
+.goal-member-b {
+  background: #2196eb;
+}
+
+.goal-member-selected {
+  outline: 3px solid #172033;
+}
+
+.goal-team-layout #realGoal {
+  margin: 0 auto !important;
+}
+
+.goal-team-input {
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.goal-team-input input {
+  width: 100%;
+  margin-top: 5px;
+}
+</style>
+
+<script>
+(() => {
+  const goal = document.getElementById('realGoal');
+  const select = document.getElementById('selectedPlayer');
+
+  const layout = document.createElement('div');
+  layout.className = 'goal-team-layout';
+
+  const teamA = document.createElement('div');
+  teamA.className = 'goal-team-side';
+  teamA.innerHTML = `
+    <div class="goal-team-title">Aチーム</div>
+    <div id="goalTeamA" class="goal-team-members"></div>
+  `;
+
+  const teamB = document.createElement('div');
+  teamB.className = 'goal-team-side';
+  teamB.innerHTML = `
+    <div class="goal-team-title">Bチーム</div>
+    <div id="goalTeamB" class="goal-team-members"></div>
+  `;
+
+  goal.before(layout);
+  layout.append(teamA, goal, teamB);
+
+  const inputArea = document.createElement('div');
+  inputArea.className = 'goal-team-input';
+  inputArea.innerHTML = `
+    <label for="teamBNumbers">Bチームの背番号</label>
+    <input id="teamBNumbers"
+           placeholder="例：1, 2, 3, 7, 10">
+  `;
+  layout.after(inputArea);
+
+  function renderTeamA() {
+    const area = document.getElementById('goalTeamA');
+    area.replaceChildren();
+
+    Array.from(select.options).forEach(option => {
+      if (!option.value) return;
+
+      const button = document.createElement('button');
+      button.className = 'goal-member goal-member-a';
+      button.textContent =
+        option.textContent.split(' ')[0].replace('#', '');
+      button.title = option.textContent;
+
+      if (select.value === option.value) {
+        button.classList.add('goal-member-selected');
+      }
+
+      button.onclick = () => {
+        select.value = option.value;
+        renderTeamA();
+      };
+
+      area.appendChild(button);
+    });
+  }
+
+  function renderTeamB() {
+    const area = document.getElementById('goalTeamB');
+    const numbers = document
+      .getElementById('teamBNumbers')
+      .value.split(/[\s,、，]+/)
+      .filter(n => /^\d+$/.test(n));
+
+    area.replaceChildren();
+
+    [...new Set(numbers)].forEach(number => {
+      const badge = document.createElement('span');
+      badge.className = 'goal-member goal-member-b';
+      badge.textContent = number;
+      area.appendChild(badge);
+    });
+  }
+
+  new MutationObserver(renderTeamA).observe(select, {
+    childList: true,
+    subtree: true
+  });
+
+  select.addEventListener('change', renderTeamA);
+
+  document.getElementById('teamBNumbers')
+    .addEventListener('input', renderTeamB);
+
+  renderTeamA();
+  renderTeamB();
+})();
+</script></body>
 </html>
