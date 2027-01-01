@@ -32,12 +32,17 @@ function normalizeTimeline(t,s,p){
   const r=timelineRow(e),seconds=Math.min(1800,Math.max(0,Number(e.elapsedSeconds)||0));if(!r)continue;
   const min=Math.floor(seconds/60),a=H.addr(r,4+min),cat=category(e);
   let label=e.type==='teamTurnover'?'チーム':String(e.playerNumber??'–');
-  if(goal(e)&&e.shotZone)label+=' 〔'+e.shotZone+'〕';
+  
   if(isTurnover(e))label+=' '+(e.missCategory||'ミス');
   else if(e.type==='penalty')label+=' '+(e.penaltyLabel||'罰則');
   else if(!outcomes.has(e.type))label+=' '+(names[e.type]||e.type);
   else if(e.type==='save')label+=' GK';
   else if(e.type==='miss')label+=' ×';
+  if(outcomes.has(e.type)){
+   const shortCourse={'左上枠外':'左上外','上枠外':'上外','右上枠外':'右上外','左枠外':'左外','右枠外':'右外','左ポスト':'左柱','右ポスト':'右柱','クロスバー':'バー'};
+   const course=e.shotZone||shortCourse[e.shotPosition]||e.shotPosition;
+   if(course)label+=' 〔'+course+'〕';
+  }
   if(outcomes.has(e.type)&&['REB','その他','未分類'].includes(cat))label+=' '+cat;
   markers[a]=e.playerTeam;cell(t,a,(t.cells[a]?t.cells[a]+'\n':'')+label);
   lines.push({cell:a,seconds,team:e.playerTeam,attack:countsAttack(e),label:label+' '+mmss(e)});
@@ -104,7 +109,7 @@ function drawLines(table,panel,lines){
 function detail(records){
  if(mode!=='timeline'){$('details').replaceChildren();return}
  const table=document.createElement('table');table.className='eventlog';let head=document.createElement('tr');for(let v of ['時間','チーム','背番号','選手','結果','攻撃','分類','地点','コース']){let th=document.createElement('th');th.textContent=v;head.append(th)}table.append(head);
- for(let e of records){let tr=document.createElement('tr');for(let v of [mmss(e),e.playerTeam,e.playerNumber,e.playerName,e.penaltyLabel||names[e.type]||e.type,e.attack,isTurnover(e)?e.missCategory:category(e),e.shotOrigin,e.shotZone]){let td=document.createElement('td');td.textContent=clean(v);tr.append(td)}table.append(tr)}$('details').replaceChildren(table)
+ for(let e of records){let tr=document.createElement('tr');for(let v of [mmss(e),e.playerTeam,e.playerNumber,e.playerName,e.penaltyLabel||names[e.type]||e.type,e.attack,isTurnover(e)?e.missCategory:category(e),e.shotOrigin?(e.shotOrigin+(e.shotDistance?'（'+e.shotDistance+'）':'')):'',e.shotPosition?(e.shotPosition+(e.shotZone?'（'+e.shotZone+'番）':'')):(e.shotZone||'')]){let td=document.createElement('td');td.textContent=clean(v);tr.append(td)}table.append(tr)}$('details').replaceChildren(table)
 }
 function render(){if(!template)return;const s=read(),t=JSON.parse(JSON.stringify(template)),f=$('filter').value;
  const result=mode==='timeline'?normalizeTimeline(t,s,Number(f)):summarize(t,s,f);
