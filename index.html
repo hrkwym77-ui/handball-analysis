@@ -57,7 +57,7 @@ th{color:#64748b}
 .statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .statbox{background:#f1f5f9;border-radius:10px;padding:12px 5px;text-align:center}
 .statbox strong{display:block;font-size:23px}
-#history{padding-left:22px}
+#history{padding-left:22px;max-height:360px;overflow-y:auto;overflow-wrap:anywhere;margin-bottom:0;overscroll-behavior:contain}
 #history li{margin:8px 0}
 @media(min-width:650px){.actions{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* ゴールを上部中央に移動 */
@@ -98,6 +98,10 @@ main > section:has(#realGoal) {
     min-width: 0;
     align-self: start;
   }
+  #matchHistoryCard .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #matchHistoryCard .row button{padding:9px 4px;font-size:12px;min-width:0}
+  #matchHistoryCard .row button:first-child{grid-column:1 / -1}
+  #history{font-size:13px;max-height:clamp(220px,38vh,420px)}
 }
 </style>
 </head>
@@ -138,6 +142,15 @@ main > section:has(#realGoal) {
 <div>相手チーム</div><div class="score" id="oppScore">0</div>
 </div>
 </div>
+</section>
+<section class="card" id="matchHistoryCard">
+<h2>⑧ 試合履歴</h2>
+<div class="row" style="margin-bottom:10px">
+<button onclick="undo()" class="primary">↶ 直前の記録を取り消す</button>
+<button onclick="exportCSV()">CSV出力</button>
+<button onclick="resetMatch()" class="danger">試合記録をリセット</button>
+</div>
+<ol id="history"><li class="small">まだ記録がありません。</li></ol>
 </section>
 </aside>
 
@@ -404,15 +417,6 @@ main > section:has(#realGoal) {
 <div id="ranking" class="small">まだ記録がありません。</div>
 </section>
 
-<section class="card">
-<h2>⑧ 試合履歴</h2>
-<div class="row" style="margin-bottom:10px">
-<button onclick="undo()" class="primary">↶ 直前の記録を取り消す</button>
-<button onclick="exportCSV()">CSV出力</button>
-<button onclick="resetMatch()" class="danger">試合記録をリセット</button>
-</div>
-<ol id="history"><li class="small">まだ記録がありません。</li></ol>
-</section>
 </main>
 <script>
 const state={players:[],events:[],our:0,opp:0,remaining:1800,running:false};
