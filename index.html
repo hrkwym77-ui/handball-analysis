@@ -98,15 +98,6 @@ main > section:has(#realGoal) {
     min-width: 0;
     align-self: start;
   }
-  #matchScoreCard .score-controls {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-  #matchScoreCard .score-controls button {
-    font-size: 13px;
-    padding: 10px 5px;
-  }
 }
 </style>
 </head>
@@ -146,12 +137,6 @@ main > section:has(#realGoal) {
 <div style="text-align:center;flex:1">
 <div>相手チーム</div><div class="score" id="oppScore">0</div>
 </div>
-</div>
-<div class="row score-controls" style="justify-content:center">
-<button class="primary" onclick="adjustScore('our',1)">自チーム +1</button>
-<button onclick="adjustScore('our',-1)">自チーム −1</button>
-<button onclick="adjustScore('opp',1)">相手 +1</button>
-<button onclick="adjustScore('opp',-1)">相手 −1</button>
 </div>
 </section>
 </aside>
