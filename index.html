@@ -524,7 +524,7 @@ function renderStats(){
  $('teamRate'+team).textContent=(totals[1]?Math.round(totals[0]/totals[1]*100):0)+'%';
  $('stats'+team).innerHTML=sorted.map(p=>{
  const s=p.stats,n=s.goal+s.save+s.miss;
- return `<tr><td>#${esc(p.number||'-')} ${esc(p.name)}</td><td><strong>${s.goal}</strong> / ${n}</td><td>${n?Math.round(s.goal/n*100):0}%</td><td>${s.turnover}</td></tr>`;
+ return `<tr><td>#${esc(p.number||'-')} ${esc(String(p.name||'').trim().split(/\s+/)[0])}</td><td><strong>${s.goal}</strong> / ${n}</td><td>${n?Math.round(s.goal/n*100):0}%</td><td>${s.turnover}</td></tr>`;
  }).join('')||'<tr><td colspan="4">選手未登録</td></tr>';
  }
 }
