@@ -299,8 +299,15 @@ main > section:has(#realGoal) {
   outside('左上枠外',-12,-22,188,53,'左上外');
   outside('上枠外',180,-22,240,53,'上外');
   outside('右上枠外',424,-22,188,53,'右上外');
-  outside('左枠外',-12,35,51,330,'左外',true);
-  outside('右枠外',561,35,51,330,'右外',true);
+  // 左右の枠外をネットの3段と同じ高さで分割する。
+  const sideCuts = [35, y0 + ch, y0 + 2 * ch, 365];
+  for (const [side,x] of [['左',-12],['右',561]]) {
+    for (let i=0;i<3;i++) {
+      const level=['上','中','下'][i];
+      outside(side+'枠外（'+level+'段）',x,sideCuts[i],51,
+        sideCuts[i+1]-sideCuts[i],side+'外'+level,true);
+    }
+  }
   function post(name,x,y,w,h) {
     const rect=document.createElementNS(NS,'rect');
     for(const [key,value] of Object.entries({x,y,width:w,height:h,fill:'transparent'}))rect.setAttribute(key,value);
@@ -309,7 +316,17 @@ main > section:has(#realGoal) {
   }
   post('左ポスト',43,55,18,310);
   post('右ポスト',539,55,18,310);
-  post('クロスバー',43,35,514,20);
+  // クロスバーもゴール内の列に合わせて3分割。
+  const barCuts = [43, x0 + cw, x0 + 2 * cw, 557];
+  for (let i=0;i<3;i++) {
+    post('クロスバー（'+['左','中央','右'][i]+'）',barCuts[i],35,
+      barCuts[i+1]-barCuts[i],20);
+  }
+  for (const x of barCuts.slice(1,-1)) {
+    const line=document.createElementNS(NS,'line');
+    for (const [key,value] of Object.entries({x1:x,x2:x,y1:35,y2:55,stroke:'#172033','stroke-width':2,'pointer-events':'none'}))line.setAttribute(key,value);
+    document.getElementById('frameZones').appendChild(line);
+  }
 
 })();
 </script>

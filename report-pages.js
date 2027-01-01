@@ -39,7 +39,7 @@ function normalizeTimeline(t,s,p){
   else if(e.type==='save')label+=' GK';
   else if(e.type==='miss')label+=' ×';
   if(outcomes.has(e.type)){
-   const shortCourse={'左上枠外':'左上外','上枠外':'上外','右上枠外':'右上外','左枠外':'左外','右枠外':'右外','左ポスト':'左柱','右ポスト':'右柱','クロスバー':'バー'};
+   const shortCourse={'左上枠外':'左上外','上枠外':'上外','右上枠外':'右上外','左枠外':'左外','右枠外':'右外','左枠外（上段）':'左外上','左枠外（中段）':'左外中','左枠外（下段）':'左外下','右枠外（上段）':'右外上','右枠外（中段）':'右外中','右枠外（下段）':'右外下','左ポスト':'左柱','右ポスト':'右柱','クロスバー':'バー','クロスバー（左）':'バー左','クロスバー（中央）':'バー中','クロスバー（右）':'バー右'};
    const course=e.shotZone||shortCourse[e.shotPosition]||e.shotPosition;
    if(course)label+=' 〔'+course+'〕';
   }
