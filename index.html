@@ -24,6 +24,13 @@ button:active{transform:scale(.98)}
 .row input{flex:1;min-width:110px}
 .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .actions button{padding:13px 6px}
+.report-choices{display:grid;gap:10px;margin:0 0 16px}
+.report-choice-group{min-width:0}
+.report-choice-label{font-size:13px;font-weight:700;margin-bottom:6px;color:#475569}
+.report-choice-buttons{display:flex;flex-wrap:wrap;gap:6px}
+.report-choice-buttons button{padding:9px 12px;min-height:38px;font-size:14px;line-height:1.2;border:1px solid transparent;touch-action:manipulation}
+.report-choice-buttons button.report-choice-selected{color:#fff;background:#1769aa;border-color:#12538b}
+.report-choice-buttons button:focus-visible{outline:2px solid #123b63;outline-offset:2px}
 .small{font-size:13px;color:#64748b}
 .score{font-size:38px;font-weight:800;text-align:center;margin:8px}
 .timer{font-size:34px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
@@ -181,11 +188,27 @@ main {
 <select id="selectedPlayer" hidden aria-label="記録する選手">
 <option value="">選手を登録してください</option>
 </select>
-<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
-<label>試合期 <select id="reportPeriod"><option value="1">前半</option><option value="2">後半</option></select></label>
-<label>攻撃 <select id="reportAttack"><option>セット</option><option>速攻</option></select></label>
-<label>シュート分類 <select id="reportShot"><option value="">未分類</option><option>ロング</option><option>カットイン</option><option>サイド</option><option>ポスト</option><option>REB</option><option>PT</option><option>その他</option></select></label>
-<label>ミス分類 <select id="reportMiss"><option>その他</option><option>ライン</option><option>オーバー</option><option>パス</option><option>キャッチ</option><option>ダブル</option><option>チャージ</option><option>キック</option><option>ブロック</option><option>スロー</option></select></label>
+<div id="reportChoices" class="report-choices">
+<div class="report-choice-group" role="group" aria-labelledby="reportPeriodLabel" data-report-select="reportPeriod">
+  <div id="reportPeriodLabel" class="report-choice-label">試合期</div>
+  <select id="reportPeriod" hidden aria-label="試合期"><option value="1">前半</option><option value="2">後半</option></select>
+  <div class="report-choice-buttons"><button type="button" data-value="1" aria-pressed="true" class="report-choice-selected">前半</button><button type="button" data-value="2" aria-pressed="false">後半</button></div>
+</div>
+<div class="report-choice-group" role="group" aria-labelledby="reportAttackLabel" data-report-select="reportAttack">
+  <div id="reportAttackLabel" class="report-choice-label">攻撃</div>
+  <select id="reportAttack" hidden aria-label="攻撃"><option>セット</option><option>速攻</option></select>
+  <div class="report-choice-buttons"><button type="button" data-value="セット" aria-pressed="true" class="report-choice-selected">セット</button><button type="button" data-value="速攻" aria-pressed="false">速攻</button></div>
+</div>
+<div class="report-choice-group" role="group" aria-labelledby="reportShotLabel" data-report-select="reportShot">
+  <div id="reportShotLabel" class="report-choice-label">シュート分類</div>
+  <select id="reportShot" hidden aria-label="シュート分類"><option value="">未分類</option><option>ロング</option><option>カットイン</option><option>サイド</option><option>ポスト</option><option>REB</option><option>PT</option><option>その他</option></select>
+  <div class="report-choice-buttons"><button type="button" data-value="" aria-pressed="true" class="report-choice-selected">未分類</button><button type="button" data-value="ロング" aria-pressed="false">ロング</button><button type="button" data-value="カットイン" aria-pressed="false">カットイン</button><button type="button" data-value="サイド" aria-pressed="false">サイド</button><button type="button" data-value="ポスト" aria-pressed="false">ポスト</button><button type="button" data-value="REB" aria-pressed="false">REB</button><button type="button" data-value="PT" aria-pressed="false">PT</button><button type="button" data-value="その他" aria-pressed="false">その他</button></div>
+</div>
+<div class="report-choice-group" role="group" aria-labelledby="reportMissLabel" data-report-select="reportMiss">
+  <div id="reportMissLabel" class="report-choice-label">ミス分類</div>
+  <select id="reportMiss" hidden aria-label="ミス分類"><option>その他</option><option>ライン</option><option>オーバー</option><option>パス</option><option>キャッチ</option><option>ダブル</option><option>チャージ</option><option>キック</option><option>ブロック</option><option>スロー</option></select>
+  <div class="report-choice-buttons"><button type="button" data-value="その他" aria-pressed="true" class="report-choice-selected">その他</button><button type="button" data-value="ライン" aria-pressed="false">ライン</button><button type="button" data-value="オーバー" aria-pressed="false">オーバー</button><button type="button" data-value="パス" aria-pressed="false">パス</button><button type="button" data-value="キャッチ" aria-pressed="false">キャッチ</button><button type="button" data-value="ダブル" aria-pressed="false">ダブル</button><button type="button" data-value="チャージ" aria-pressed="false">チャージ</button><button type="button" data-value="キック" aria-pressed="false">キック</button><button type="button" data-value="ブロック" aria-pressed="false">ブロック</button><button type="button" data-value="スロー" aria-pressed="false">スロー</button></div>
+</div>
 </div><div class="actions">
 <button class="success" onclick="record('goal')">⚽ シュート成功</button>
 <button onclick="record('save')">🧤 GKセーブ</button>
@@ -485,9 +508,28 @@ function renderHistory(){
  return `<li>${esc(e.time)}　${esc(desc)}</li>`;
  }).join(''):'<li class="small">まだ記録がありません。</li>';
 }
+function syncReportChoices(){
+ for(const group of document.querySelectorAll('#reportChoices [data-report-select]')){
+  const select=$(group.dataset.reportSelect);
+  for(const button of group.querySelectorAll('button[data-value]')){
+   const chosen=button.dataset.value===select.value;
+   button.classList.toggle('report-choice-selected',chosen);
+   button.setAttribute('aria-pressed',String(chosen));
+  }
+ }
+}
+$('reportChoices').addEventListener('click',event=>{
+ const button=event.target.closest('button[data-value]');
+ if(!button)return;
+ const select=$(button.closest('[data-report-select]').dataset.reportSelect);
+ select.value=button.dataset.value;
+ select.dispatchEvent(new Event('change',{bubbles:true}));
+ syncReportChoices();
+ if(select.id==='reportPeriod')saveTimerState();
+});
 function render(){
  $('ourScore').textContent=state.our;$('oppScore').textContent=state.opp;
- renderPlayers();renderStats();renderHistory();drawMarks();updateTimer();
+ renderPlayers();renderStats();renderHistory();drawMarks();updateTimer();syncReportChoices();
 }
 function undo(){
  const e=state.events[state.events.length-1];
