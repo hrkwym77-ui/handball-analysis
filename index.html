@@ -272,6 +272,15 @@ main {
 #videoTags .saved-note{display:block;color:#64748b;font-size:10px;font-weight:400}
 #videoTags .empty-saved,#savedSketches .empty-saved{margin:5px 0;color:#64748b;font-size:11px}
 #videoStatus{font-size:11px;color:#64748b;overflow-wrap:anywhere;margin:8px 0 0}
+#analysisExport{margin-top:14px;padding:10px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:10px}
+#analysisExport h3{font-size:13px;color:#123b63;margin:0 0 6px}
+#analysisExport button{display:block;width:100%;padding:10px 5px;margin:6px 0;font-size:12px;background:#fff;color:#123b63;border:1px solid #b8c9d9}
+#analysisExport #exportMediaBundle{background:#123b63;color:#fff;border-color:#123b63}
+#analysisExport button:disabled{opacity:.55;cursor:default}
+#analysisExportStatus{font-size:11px;line-height:1.45;color:#334155;margin:5px 0 0;overflow-wrap:anywhere}
+#analysisExportStatus:empty{display:none}
+#analysisExport .small{font-size:11px;line-height:1.4;margin:5px 0}
+
 #videoColumn button:focus-visible,#videoColumn input:focus-visible,#videoColumn select:focus-visible,#videoColumn summary:focus-visible{outline:2px solid #123b63;outline-offset:2px}
 @media(min-width:1000px){main{max-width:1800px;grid-template-columns:minmax(230px,1fr) minmax(0,1.65fr) minmax(242px,286px);column-gap:12px}#videoColumn{grid-column:1;grid-row:1}#analysisColumn{grid-column:2}#matchSidebar{grid-column:3}}
 .video-jump{font-size:inherit;padding:2px;background:transparent;color:#1769aa}
@@ -336,6 +345,7 @@ main {
     <button type="button" id="saveSketch">現在のスケッチを保存</button><p id="sketchSaveStatus" class="panel-status" role="status"></p>
     <section class="saved-section"><div class="saved-heading"><h4>保存済みスケッチ</h4><span class="saved-count" id="sketchCount">0件</span></div><div id="savedSketches"></div></section>
   </div>
+  <section id="analysisExport" aria-label="分析結果の出力・共有"><h3>分析結果の出力・共有</h3><p class="small">読み込んだ動画の保存済みタグ・スケッチを出力します。</p><button type="button" id="exportMediaBundle">Excel＋動画・画像（ZIP）</button><button type="button" id="exportAnalysisExcel">Excel一覧のみ</button><p class="small">ZIPを展開してExcelのリンクから切り取り動画・スケッチ画像を開けます。動画を外部に送信しません。</p><p id="analysisExportStatus" role="status"></p></section>
   <p id="videoStatus" aria-live="polite">動画は端末内で再生します。</p>
 </section>
 </aside>
@@ -1557,7 +1567,7 @@ function point(e){
   const r=c.getBoundingClientRect();
   return [Math.max(0,Math.min(c.width,(e.clientX-r.left)*c.width/r.width)),Math.max(0,Math.min(c.height,(e.clientY-r.top)*c.height/r.height))];
 }
-function drawSpotlights(groups){
+function drawSpotlights(groups,ctx,c){
   const sets=groups.map(g=>({spots:g.strokes.filter(s=>s.tool==='spotlight').map(s=>s.points[s.points.length-1]),radius:Number(g.size)||44,connect:g.connect})).filter(g=>g.spots.length);
   if(!sets.length)return;
   ctx.save();
@@ -1622,9 +1632,12 @@ function draw(){
   const edit=editingView(),state=edit?{groups:[draftGroup(true)],signature:'edit'}:playbackState();
   lastPreviewSignature=state.signature;
   c.hidden=!edit&&!state.groups.length;c.style.pointerEvents=edit?'auto':'none';v.controls=!edit;
+  paintSketchGroups(state.groups,ctx,c);
+}
+function paintSketchGroups(groups,ctx,c){
   ctx.clearRect(0,0,c.width,c.height);
-  drawSpotlights(state.groups);
-  const all=state.groups.flatMap(g=>g.strokes);
+  drawSpotlights(groups,ctx,c);
+  const all=groups.flatMap(g=>g.strokes);
   for(const s of all){
     if(s.tool==='spotlight')continue;
     const p=s.points,a=p[0],b=p[p.length-1];
@@ -1761,6 +1774,181 @@ v.addEventListener('seeked',()=>{
   if(pendingSketch&&pendingSketch.key===key&&Math.abs(v.currentTime-pendingSketch.target)<.1)applySavedSketch(pendingSketch.item);
   else{pendingSketch=null;renderRange();draw();}
 });
+
+/* Local analysis exports: relative workbook links only point at files actually in the ZIP. */
+function exportMessage(message){$('analysisExportStatus').textContent=message;}
+function exportReady(){
+  if(!key||!f.files[0]){exportMessage('先に対象の試合動画を読み込んでください。');return false;}
+  if(!tags.length&&!savedSketches.length){exportMessage('保存済みのタグ・スケッチがありません。');return false;}
+  if(typeof XLSX==='undefined'||!XLSX.utils){exportMessage('Excel出力を準備できません。通信環境を確認してページを再読み込みしてください。');return false;}
+  return true;
+}
+function snapshotAnalysis(){
+  return {file:f.files[0],videoName:f.files[0].name,tags:tags.map((t,i)=>({...t,number:i+1,color:getTagColor(t.label)})),sketches:JSON.parse(JSON.stringify(savedSketches)).map((t,i)=>({...t,number:i+1}))};
+}
+function sanitizedBase(name){return (name.replace(/\.[^.]+$/,'').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,100)||'handball')+'-分析';}
+function durationSeconds(item){return timedTag(item)?item.end-item.start:null;}
+const toolLabels={spotlight:'スポットライト',pen:'ペン',arrow:'矢印',line:'直線',circle:'丸',rect:'四角'};
+function sketchTools(item){return [...new Set(item.strokes.map(st=>toolLabels[st.tool]||st.tool))].join('・');}
+function excelTime(seconds){return Number.isFinite(seconds)?seconds/86400:null;}
+function buildAnalysisWorkbook(data){
+  const w=XLSX.utils.book_new();
+  const tagRows=[['番号','動画名','タグ','色コード','開始','終了','区間時間','メモ','切り取り動画','出力状況']];
+  for(const t of data.tags)tagRows.push([t.number,data.videoName,t.label,t.color,excelTime(timedTag(t)?t.start:t.time),excelTime(t.end),excelTime(durationSeconds(t)),t.note||'',t.clipPath?'動画を開く':'',t.clipStatus||(timedTag(t)?'動画未出力':'時点タグ（区間なし）')]);
+  const sketchRows=[['番号','動画名','描画時刻','表示開始','表示終了','表示時間','描画内容','スケッチ画像','出力状況']];
+  for(const t of data.sketches)sketchRows.push([t.number,data.videoName,excelTime(t.time),excelTime(t.start),excelTime(t.end),excelTime(durationSeconds(t)),sketchTools(t),t.imagePath?'画像を開く':'',t.imageStatus||'画像未出力']);
+  const grouped=new Map();
+  for(const t of data.tags){let g=grouped.get(t.label);if(!g){g={color:t.color,count:0,range:0,seconds:0};grouped.set(t.label,g);}g.count++;if(timedTag(t)){g.range++;g.seconds+=t.end-t.start;}}
+  const summary=[['タグ','色コード','件数','区間タグ数','合計区間時間（重複含む）'],...[...grouped].map(([label,g])=>[label,g.color,g.count,g.range,excelTime(g.seconds)])];
+  function sheet(rows,cols,timeCols){
+    const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=cols.map(wch=>({wch}));
+    ws['!autofilter']={ref:'A1:'+String.fromCharCode(64+cols.length)+Math.max(1,rows.length)};
+    for(let i=2;i<=rows.length;i++)for(const col of timeCols){const cell=ws[col+i];if(cell&&typeof cell.v==='number')cell.z='[h]:mm:ss.0';}
+    return ws;
+  }
+  const tw=sheet(tagRows,[7,26,18,12,14,14,14,36,15,25],['E','F','G']);
+  data.tags.forEach((t,i)=>{if(t.clipPath&&tw['I'+(i+2)])tw['I'+(i+2)].l={Target:t.clipPath,Tooltip:'切り取り動画を開く'};});
+  const sw=sheet(sketchRows,[7,26,14,14,14,14,31,15,25],['C','D','E','F']);
+  data.sketches.forEach((t,i)=>{if(t.imagePath&&sw['H'+(i+2)])sw['H'+(i+2)].l={Target:t.imagePath,Tooltip:'スケッチ画像を開く'};});
+  XLSX.utils.book_append_sheet(w,tw,'タグ一覧');XLSX.utils.book_append_sheet(w,sw,'スケッチ一覧');XLSX.utils.book_append_sheet(w,sheet(summary,[20,12,10,13,24],['E']),'タグ集計');return w;
+}
+function downloadAnalysis(data,name,type){
+  const blob=data instanceof Blob?data:new Blob([data],{type}),url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+function escapeReport(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function reportTime(item){return timedTag(item)?formatSketchTime(item.start)+' ～ '+formatSketchTime(item.end):formatSketchTime(item.time);}
+function buildAnalysisReport(data){
+  const e=escapeReport;
+  const rows=data.tags.map(t=>'<tr><td>'+t.number+'</td><td><span class="dot" style="background:'+e(validColor(t.color)?t.color:'#087f75')+'"></span>'+e(t.label)+'</td><td>'+e(reportTime(t))+'</td><td>'+e(t.note||'')+'</td><td>'+(t.clipPath?'<a href="'+e(t.clipPath)+'">動画を開く</a>':e(t.clipStatus||'区間なし'))+'</td></tr>').join('');
+  const cards=data.sketches.map(t=>'<article><h3>スケッチ '+t.number+'</h3><p>'+e(reportTime(t))+'　描画時刻 '+e(formatSketchTime(t.time))+'</p>'+(t.imagePath?'<a href="'+e(t.imagePath)+'"><img src="'+e(t.imagePath)+'" alt="スケッチ '+t.number+'"></a>':'<p>画像を出力できませんでした。</p>')+'<p>'+e(sketchTools(t))+(t.imageStatus?'　'+e(t.imageStatus):'')+'</p></article>').join('');
+  return '<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ハンドボール分析レポート</title><style>*{box-sizing:border-box}body{font:16px system-ui,sans-serif;color:#172033;background:#edf2f7;margin:0}main{max-width:1080px;margin:auto;padding:24px}h1{color:#123b63;margin:0 0 8px}h2{font-size:20px;margin:26px 0 10px}p{overflow-wrap:anywhere}table{width:100%;border-collapse:collapse;background:white;table-layout:auto}th,td{text-align:left;vertical-align:top;border-bottom:1px solid #cbd5e1;padding:10px;overflow-wrap:anywhere}th{background:#123b63;color:white}.dot{display:inline-block;width:13px;height:13px;border-radius:4px;margin-right:6px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}article{background:white;border:1px solid #dbe3ee;padding:12px;border-radius:8px;break-inside:avoid}article h3{margin:0}article img{display:block;width:100%;height:auto;border-radius:6px}a{color:#1769aa}small{color:#64748b}@media print{body{background:white}main{padding:0}article{break-inside:avoid}} </style><main><h1>ハンドボール分析レポート</h1><p>動画：'+e(data.videoName)+'</p><small>タグ '+data.tags.length+'件 ／ スケッチ '+data.sketches.length+'件</small><h2>タグ一覧</h2>'+(rows?'<table><thead><tr><th>No.</th><th>タグ</th><th>時間</th><th>メモ</th><th>動画</th></tr></thead><tbody>'+rows+'</tbody></table>':'<p>タグなし</p>')+'<h2>スケッチ一覧</h2>'+(cards?'<div class="cards">'+cards+'</div>':'<p>スケッチなし</p>')+'</main></html>';
+}
+function mediaWait(video,event,action,timeout=15000){
+  return new Promise((resolve,reject)=>{
+    let timer;const cleanup=()=>{clearTimeout(timer);video.removeEventListener(event,ok);video.removeEventListener('error',fail);};
+    const ok=()=>{cleanup();resolve();},fail=()=>{cleanup();reject(new Error('動画の読み込み・移動ができませんでした。'));};
+    video.addEventListener(event,ok,{once:true});video.addEventListener('error',fail,{once:true});timer=setTimeout(fail,timeout);
+    try{action();}catch(error){cleanup();reject(error);}
+  });
+}
+async function openExportVideo(file){
+  const video=document.createElement('video'),url=URL.createObjectURL(file);
+  video.preload='auto';video.muted=true;video.playsInline=true;
+  try{await mediaWait(video,'loadeddata',()=>{video.src=url;video.load();});return {video,close(){video.pause();video.removeAttribute('src');video.load();URL.revokeObjectURL(url);}};}
+  catch(error){video.removeAttribute('src');URL.revokeObjectURL(url);throw error;}
+}
+async function seekExportVideo(video,time){
+  video.pause();const at=Math.max(0,Math.min(Number.isFinite(video.duration)?Math.max(0,video.duration-.001):time,time));
+  if(Math.abs(video.currentTime-at)<.001&&!video.seeking)return;
+  await mediaWait(video,'seeked',()=>{video.currentTime=at;});
+}
+function drawVideoFrame(video,target,ctx){
+  const w=video.videoWidth,h=video.videoHeight;
+  if(!w||!h||video.readyState<2)return false;
+  const scale=Math.min(target.width/w,target.height/h);
+  ctx.fillStyle='#172331';ctx.fillRect(0,0,target.width,target.height);
+  ctx.drawImage(video,(target.width-w*scale)/2,(target.height-h*scale)/2,w*scale,h*scale);return true;
+}
+function canvasBlob(canvas,type,quality){
+  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('画像に変換できませんでした。')),type,quality));
+}
+async function makeSketchImage(video,item){
+  const frame=document.createElement('canvas'),overlay=document.createElement('canvas');frame.width=overlay.width=960;frame.height=overlay.height=540;
+  const fc=frame.getContext('2d'),oc=overlay.getContext('2d');fc.fillStyle='#172331';fc.fillRect(0,0,960,540);let hasFrame=false;
+  if(video)try{await seekExportVideo(video,item.time);hasFrame=drawVideoFrame(video,frame,fc);}catch{}
+  paintSketchGroups([item],oc,overlay);fc.drawImage(overlay,0,0);
+  return {blob:await canvasBlob(frame,'image/jpeg',.85),hasFrame};
+}
+async function recordClip(video,item){
+  if(typeof MediaRecorder==='undefined')throw new Error('このブラウザは動画切り出しに未対応');
+  if(!timedTag(item)||item.start>=video.duration)throw new Error('区間が動画の範囲外');
+  const start=Math.max(0,item.start),end=Math.min(video.duration,item.end);if(end<=start)throw new Error('区間が無効');
+  await seekExportVideo(video,start);
+  let stream=null,frameCanvas=null,frameCtx=null,painter=0;
+  try{const capture=video.captureStream||video.mozCaptureStream;if(capture)stream=capture.call(video);}catch{}
+  if(!stream||!stream.getVideoTracks().length){
+    if(stream)stream.getTracks().forEach(track=>track.stop());
+    frameCanvas=document.createElement('canvas');frameCanvas.width=960;frameCanvas.height=540;frameCtx=frameCanvas.getContext('2d');
+    if(typeof frameCanvas.captureStream!=='function')throw new Error('このブラウザは動画切り出しに未対応');
+    drawVideoFrame(video,frameCanvas,frameCtx);stream=frameCanvas.captureStream(30);
+  }
+  const hasAudio=stream.getAudioTracks().length>0;
+  const candidates=hasAudio?['video/webm;codecs=vp8,opus','video/webm','video/mp4']:['video/webm;codecs=vp8','video/webm','video/mp4'];
+  const mime=candidates.find(t=>typeof MediaRecorder.isTypeSupported==='function'&&MediaRecorder.isTypeSupported(t));
+  let recorder;
+  try{recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);}catch(error){stream.getTracks().forEach(t=>t.stop());throw error;}
+  let stopRecording;
+  try{
+    const blob=await new Promise((resolve,reject)=>{
+      const chunks=[];let poll=0,deadline=0,done=false;
+      const cleanup=()=>{clearInterval(poll);clearTimeout(deadline);video.removeEventListener('ended',finish);video.removeEventListener('error',fail);if(painter)cancelAnimationFrame(painter);};
+      const finish=()=>{if(done)return;video.pause();if(recorder.state!=='inactive')recorder.stop();};
+      const fail=()=>{if(done)return;done=true;cleanup();video.pause();if(recorder.state!=='inactive')try{recorder.stop();}catch{}reject(new Error('動画の切り出しに失敗しました。'));};
+      stopRecording=fail;
+      recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+      recorder.onstop=()=>{if(done)return;done=true;cleanup();const result=new Blob(chunks,{type:recorder.mimeType||mime||'video/webm'});if(result.size)resolve(result);else reject(new Error('動画データが空です。'));};
+      recorder.onerror=fail;video.addEventListener('ended',finish);video.addEventListener('error',fail);
+      function check(){if(video.currentTime>=end||video.ended)finish();}
+      function paint(){if(done)return;drawVideoFrame(video,frameCanvas,frameCtx);check();if(!done&&recorder.state!=='inactive')painter=requestAnimationFrame(paint);}
+      try{recorder.start();if(frameCanvas)painter=requestAnimationFrame(paint);poll=setInterval(check,20);deadline=setTimeout(fail,Math.max(30000,(end-start+25)*1000));video.play().catch(fail);}catch{fail();}
+    });
+    return {blob,extension:blob.type.includes('mp4')?'mp4':'webm',hasAudio};
+  }finally{if(recorder.state!=='inactive'&&stopRecording)stopRecording();video.pause();stream.getTracks().forEach(t=>t.stop());}
+}
+/* Minimal ZIP (STORE): CRC-32 and relative paths; video and XLSX are already compressed. */
+const zipCrcTable=Uint32Array.from({length:256},(_,n)=>{let c=n;for(let i=0;i<8;i++)c=(c&1)?0xedb88320^(c>>>1):c>>>1;return c>>>0;});
+function zipCrc(bytes){let c=0xffffffff;for(const n of bytes)c=zipCrcTable[(c^n)&255]^(c>>>8);return (c^0xffffffff)>>>0;}
+function zipStore(files){
+  if(files.length>65535)throw new Error('ファイル数が多すぎます。');
+  const encoder=new TextEncoder(),local=[],central=[];let offset=0,centralSize=0;
+  for(const file of files){
+    const name=encoder.encode(file.name),bytes=file.bytes instanceof Uint8Array?file.bytes:new Uint8Array(file.bytes);
+    if(bytes.length>0xffffffff||offset+bytes.length+30+name.length>0xffffffff)throw new Error('ZIPが4GBを超えます。対象区間を減らしてください。');
+    const crc=zipCrc(bytes),lh=new Uint8Array(30+name.length),lv=new DataView(lh.buffer);
+    lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(6,0x800,true);lv.setUint16(12,33,true);lv.setUint32(14,crc,true);lv.setUint32(18,bytes.length,true);lv.setUint32(22,bytes.length,true);lv.setUint16(26,name.length,true);lh.set(name,30);
+    const ch=new Uint8Array(46+name.length),cv=new DataView(ch.buffer);
+    cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x800,true);cv.setUint16(14,33,true);cv.setUint32(16,crc,true);cv.setUint32(20,bytes.length,true);cv.setUint32(24,bytes.length,true);cv.setUint16(28,name.length,true);cv.setUint32(42,offset,true);ch.set(name,46);
+    local.push(lh,bytes);central.push(ch);offset+=lh.length+bytes.length;centralSize+=ch.length;
+  }
+  if(offset+centralSize+22>0xffffffff)throw new Error('ZIPが4GBを超えます。');
+  const end=new Uint8Array(22),ev=new DataView(end.buffer);ev.setUint32(0,0x06054b50,true);ev.setUint16(8,files.length,true);ev.setUint16(10,files.length,true);ev.setUint32(12,centralSize,true);ev.setUint32(16,offset,true);
+  return new Blob([...local,...central,end],{type:'application/zip'});
+}
+$('exportAnalysisExcel').onclick=()=>{
+  if(!exportReady())return;
+  try{const data=snapshotAnalysis();XLSX.writeFile(buildAnalysisWorkbook(data),sanitizedBase(data.videoName)+'.xlsx');exportMessage('Excel一覧を出力しました。動画・画像リンク付きはZIP出力を選んでください。');}
+  catch(error){exportMessage('Excel出力に失敗しました。'+(error.message||''));}
+};
+$('exportMediaBundle').onclick=async()=>{
+  if(!exportReady())return;
+  const data=snapshotAnalysis(),button=$('exportMediaBundle'),excel=$('exportAnalysisExcel');
+  button.disabled=excel.disabled=true;let source=null,clipCount=0,imageCount=0,failed=0,audioFallback=0;const files=[];
+  try{
+    exportMessage('動画の出力を準備しています。このタブを開いたままお待ちください。');
+    if(data.tags.some(timedTag)||data.sketches.length)try{source=await openExportVideo(data.file);}catch{}
+    const clips=data.tags.filter(timedTag);
+    for(const [i,t] of clips.entries()){
+      exportMessage('切り取り動画 '+(i+1)+'/'+clips.length+' を作成中（実時間がかかります）');
+      try{if(!source)throw new Error('動画を読み込めません');const result=await recordClip(source.video,t);
+        const path='clips/tag-'+String(t.number).padStart(3,'0')+'.'+result.extension,bytes=new Uint8Array(await result.blob.arrayBuffer());files.push({name:path,bytes});t.clipPath=path;t.clipStatus=result.hasAudio?'出力済み':'出力済み（音声なし）';clipCount++;if(!result.hasAudio)audioFallback++;
+      }catch(error){t.clipStatus='未出力：'+(error.message||'切り出し失敗');failed++;}
+    }
+    for(const [i,t] of data.sketches.entries()){
+      exportMessage('スケッチ画像 '+(i+1)+'/'+data.sketches.length+' を作成中');
+      try{const result=await makeSketchImage(source?.video||null,t);const path='sketches/sketch-'+String(t.number).padStart(3,'0')+'.jpg',bytes=new Uint8Array(await result.blob.arrayBuffer());files.push({name:path,bytes});t.imagePath=path;t.imageStatus=result.hasFrame?'映像付き':'描画のみ（動画フレーム取得不可）';imageCount++;if(!result.hasFrame)failed++;}
+      catch(error){t.imageStatus='未出力：'+(error.message||'画像変換失敗');failed++;}
+    }
+    const workbook=XLSX.write(buildAnalysisWorkbook(data),{bookType:'xlsx',type:'array'});
+    const encoder=new TextEncoder();
+    files.unshift({name:'analysis.xlsx',bytes:new Uint8Array(workbook)},{name:'report.html',bytes:encoder.encode(buildAnalysisReport(data))},{name:'README.txt',bytes:encoder.encode('ZIPをすべて展開し、analysis.xlsx または report.html を開いてください。\r\nclips と sketches のフォルダを移動するとリンクが切れます。\r\n元動画は含まれません。切り取り動画はブラウザによる録画形式で、前後の端にわずかな時間差が出ることがあります。\r\n')});
+    downloadAnalysis(zipStore(files),sanitizedBase(data.videoName)+'.zip','application/zip');
+    exportMessage('ZIPを出力しました。動画 '+clipCount+'件・画像 '+imageCount+'件。'+(failed?'一部未出力／フレームなし '+failed+'件。Excelの出力状況を確認してください。':'')+(audioFallback?' 音声なしの動画 '+audioFallback+'件。':''));
+  }catch(error){exportMessage('出力に失敗しました。'+(error.message||''));}
+  finally{if(source)source.close();button.disabled=excel.disabled=false;}
+};
+
 render();renderSavedSketches();renderRange();draw();
 })();
 </script></body>
