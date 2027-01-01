@@ -43,6 +43,14 @@ function roster(team){let s=data.sheets[0].name, cols=team==='A'?['A','B','C']:[
 const stats0=()=>({goal:0,save:0,miss:0,assist:0,steal:0,turnover:0,block:0,seven:0,penalty:0});
 const good=v=>v!=null&&!H.isErr(v)&&v!=='';
 const nval=v=>good(v)&&Number.isFinite(Number(v))?Number(v):0;
+function renderRunningPreview(){
+ const target=$w('runningPreview');if(!target||!engine)return;
+ const sheet=data.sheets[3],table=make('table');table.className='running-preview-table';
+ const covered=new Set(),merges=new Map();
+ for(const [ar,ac,br,bc] of sheet.merges){if(ar<9||ar>66||ac<15||bc>31||br>66)continue;merges.set(H.addr(ar,ac),[br-ar+1,bc-ac+1]);for(let r=ar;r<=br;r++)for(let c=ac;c<=bc;c++)if(r!==ar||c!==ac)covered.add(H.addr(r,c));}
+ for(let r=9;r<=66;r++){const tr=make('tr');for(let c=15;c<=31;c++){const addr=H.addr(r,c);if(covered.has(addr))continue;const td=make('td');const span=merges.get(addr);if(span){td.rowSpan=span[0];td.colSpan=span[1];}const st=data.styles[sheet.styles[addr]]||{};const v=engine.get(sheet.name,addr);td.textContent=H.format(v,st.fmt);if(st.bg)td.style.background=st.bg;if(st.fg)td.style.color=st.fg;if(st.b)td.style.fontWeight='bold';if(r<=10)td.style.fontWeight='bold';tr.append(td);}table.append(tr);}
+ target.replaceChildren(table);
+}
 function refreshAnalysis(){
  if(!engine)return;
  const first=data.sheets[0].name,second=data.sheets[1].name;
@@ -71,6 +79,7 @@ function refreshAnalysis(){
    else if(good(tb)&&team===tb)periodScores[periodIndex][1]++;
  }
  window.hbPeriodScores=periodScores;
+ renderRunningPreview();
  document.getElementById('goalTeamA').previousElementSibling.textContent=good(ta)?String(ta):'Aチーム';
  document.getElementById('goalTeamB').previousElementSibling.textContent=good(tb)?String(tb):'Bチーム';
  render();
