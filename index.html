@@ -265,6 +265,12 @@ main {
 <div>相手チーム</div><div class="score" id="oppScore">0</div>
 </div>
 </div>
+<table style="margin-top:12px;font-size:12px" aria-label="試合期別スコア">
+<thead><tr><th>試合期</th><th style="text-align:center">A</th><th style="text-align:center">B</th></tr></thead>
+<tbody id="periodScoreRows"></tbody>
+<tfoot><tr><th>合計</th><th id="periodTotalA" style="text-align:center"></th><th id="periodTotalB" style="text-align:center"></th></tr></tfoot>
+</table>
+<p id="periodScoreNote" class="small" hidden>試合期を特定できない得点があります。上の総得点を確認してください。</p>
 </section>
 <section class="card" id="matchHistoryCard">
 <h2>⑥ 試合履歴</h2>
@@ -503,7 +509,7 @@ function adjustScore(team,amount){
  if(window.HBLink){alert('連携中は選手のゴール記録、または記録用紙から得点を変更してください。');return;}
  if(team==='our')state.our=Math.max(0,state.our+amount);
  else state.opp=Math.max(0,state.opp+amount);
- state.events.push({type:'score',team,amount,description:(team==='our'?'自チーム':'相手チーム')+'スコア '+(amount>0?'+':'')+amount,time:formatTime()});
+ state.events.push({type:'score',period:Number($('reportPeriod').value),team,amount,description:(team==='our'?'自チーム':'相手チーム')+'スコア '+(amount>0?'+':'')+amount,time:formatTime()});
  render();
 }
 function renderStats(){
@@ -545,7 +551,21 @@ for(const group of document.querySelectorAll('[data-report-select]'))group.addEv
  syncReportChoices();
  if(select.id==='reportPeriod'){saveTimerState();if(window.HBLink?.ready())window.HBLink.refresh();}
 });
+function renderPeriodScores(){
+ const labels=['前半','後半','第1延長前半','第1延長後半','第2延長前半','第2延長後半','7m TC'];
+ const scores=window.hbPeriodScores||Array.from({length:7},()=>[0,0]);
+ if(!window.hbPeriodScores)for(const e of state.events){
+   const i=Number(e.period)-1;if(i<0||i>=7||!Number.isInteger(i))continue;
+   if(e.type==='goal')scores[i][e.playerTeam==='B'?1:0]++;
+   if(e.type==='score')scores[i][e.team==='opp'?1:0]+=Number(e.amount)||0;
+ }
+ $('periodScoreRows').innerHTML=labels.map((label,i)=>'<tr><td>'+label+'</td><td style="text-align:center">'+scores[i][0]+'</td><td style="text-align:center">'+scores[i][1]+'</td></tr>').join('');
+ const totals=scores.reduce((a,b)=>[a[0]+b[0],a[1]+b[1]],[0,0]);
+ $('periodTotalA').textContent=totals[0];$('periodTotalB').textContent=totals[1];
+ $('periodScoreNote').hidden=totals[0]===state.our&&totals[1]===state.opp;
+}
 function render(){
+ renderPeriodScores();
  $('ourScore').textContent=state.our;$('oppScore').textContent=state.opp;
  renderPlayers();renderStats();renderHistory();drawMarks();updateTimer();syncReportChoices();
 }
@@ -1102,6 +1122,6 @@ render();
 
 <script src="workbook-engine.js"></script>
 
-<script src="workbook-editor.js?v=team-penalties"></script>
+<script src="workbook-editor.js?v=period-scores"></script>
 </body>
 </html>
