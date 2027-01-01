@@ -229,6 +229,14 @@ main {
 #videoTagSettings summary{color:#0f766e;cursor:pointer;padding:6px 0;font-weight:600}
 #videoTagSettings .row{gap:4px;margin:5px 0}
 #videoTagSettings input{flex:1;min-width:0;width:0;font-size:12px;padding:7px}
+#videoTagSettings input[type="color"]{flex:0 0 34px;width:34px;min-width:34px;height:32px;padding:2px;border:1px solid #cbd5e1;border-radius:6px;background:white;cursor:pointer}
+#videoTagSettings .color-help{color:#64748b;font-size:11px;margin:4px 0;line-height:1.4}
+#videoTagFilterRow{display:flex;gap:6px;align-items:center;margin:4px 0 8px;font-size:11px;color:#475569}
+#videoTagFilterRow[hidden]{display:none}
+#videoTagFilter{flex:1;min-width:0;max-width:100%;font-size:11px;padding:5px 6px;background:white}
+#videoTags .tag-play{border-left:5px solid var(--tag-color,#087f75)}
+#videoTags .tag-play .saved-name{color:#172033}
+
 #videoTagSettings button{font-size:11px;padding:7px 6px;white-space:nowrap}
 #videoTagSettingsStatus{margin:3px 0;overflow-wrap:anywhere}
 #addVideoTag,#tagEditSave{background:#087f75;color:white}
@@ -296,8 +304,8 @@ main {
     <input id="videoTagNote" placeholder="メモ（任意）" aria-label="タグのメモ">
     <h4>タグを選んで保存</h4><div id="videoTagButtons"></div>
     <button type="button" id="tagEditSave" hidden>区間の変更を保存</button>
-    <details id="videoTagSettings"><summary>＋ タグの種類を追加・編集</summary><div class="row"><input id="newVideoTag" maxlength="40" placeholder="新しいタグ名" aria-label="新しいタグ名"><button type="button" id="addVideoTag">追加</button></div><div id="videoTagSettingsList"></div><p class="small" id="videoTagSettingsStatus" role="status"></p></details>
-    <section class="saved-section"><div class="saved-heading"><h4>保存済みタグ</h4><span class="saved-count" id="tagCount">0件</span></div><div id="videoTags"></div></section>
+    <details id="videoTagSettings"><summary>＋ タグの種類・色を追加・編集</summary><p class="color-help">色を選び「保存」で変更できます。同じ色のタグをまとめて分類できます。</p><div class="row"><input id="newVideoTag" maxlength="40" placeholder="新しいタグ名" aria-label="新しいタグ名"><input id="newVideoTagColor" type="color" value="#087f75" aria-label="新しいタグの色" title="タグの色"><button type="button" id="addVideoTag">追加</button></div><div id="videoTagSettingsList"></div><p class="small" id="videoTagSettingsStatus" role="status"></p></details>
+    <section class="saved-section"><div class="saved-heading"><h4>保存済みタグ</h4><span class="saved-count" id="tagCount">0件</span></div><label id="videoTagFilterRow" hidden>色で絞り込み <select id="videoTagFilter" aria-label="保存済みタグを色で絞り込み"></select></label><div id="videoTags"></div></section>
   </div>
   <div id="videoSketchPanel" class="video-panel" hidden>
     <div class="panel-head"><h3>動画に描画</h3><button type="button" id="sketchNew" class="new-action">＋ 新規スケッチ</button></div>
@@ -1347,7 +1355,7 @@ v.addEventListener('loadedmetadata',()=>v.playbackRate=Number(document.getElemen
 <script>
 (()=>{const $=id=>document.getElementById(id),v=$('matchVideo'),f=$('matchVideoFile'),c=$('videoSketch'),ctx=c.getContext('2d');let key='',tags=[],strokes=[],active=null,undoStack=[],savedSketches=[],pendingSketch=null;
 let sketchOpen=false,rangeStart=null,rangeEnd=null,draftTime=null,editingItem=null,frameLoop=0,lastPreviewSignature='';
-let tagStart=null,tagEnd=null,editingTag=null,activeClip=null;
+let tagStart=null,tagEnd=null,editingTag=null,activeClip=null,tagColorFilter='';
 const stamp=()=>key&&Number.isFinite(v.duration)?{videoSeconds:v.currentTime,videoKey:key}:{};window.hbVideoStamp=stamp;
 function jump(t,k){pendingSketch=null;activeClip=null;if(!key||k!==key){$('videoStatus').textContent='対応する試合動画を読み込んでください。';return;}v.pause();v.currentTime=Math.min(v.duration,Math.max(0,t));}
 function timedTag(t){return Number.isFinite(t.start)&&Number.isFinite(t.end)&&t.end>t.start;}
@@ -1380,11 +1388,15 @@ $('tagResetRange').onclick=()=>{if(editingTag)$('videoTagNote').value='';clearTa
 $('tagNew').onclick=()=>{activeClip=null;pendingSketch=null;clearTagRange();$('videoTagNote').value='';tagRangeMessage('新規タグ付け：ここから・ここまでを設定してタグを押してください。');};
 $('tagEditSave').onclick=()=>{if(editingTag)recordVideoTag(editingTag.label);};
 function render(){
-  const box=$('videoTags');box.replaceChildren();$('tagCount').textContent=tags.length+'件';
-  if(!tags.length){const empty=document.createElement('p');empty.className='empty-saved';empty.textContent='保存済みタグはまだありません。';box.append(empty);}
+  const box=$('videoTags');box.replaceChildren();renderTagColorFilter();
+  const visible=tags.filter(t=>!tagColorFilter||getTagColor(t.label)===tagColorFilter).length;
+  $('tagCount').textContent=tagColorFilter?visible+'/'+tags.length+'件':tags.length+'件';
+  if(!visible){const empty=document.createElement('p');empty.className='empty-saved';empty.textContent=tags.length?'この色のタグはありません。':'保存済みタグはまだありません。';box.append(empty);}
   tags.forEach((t,i)=>{
+    if(tagColorFilter&&getTagColor(t.label)!==tagColorFilter)return;
     const row=document.createElement('div'),b=document.createElement('button'),edit=document.createElement('button'),d=document.createElement('button');
     row.className='tag-item';b.type='button';b.className='tag-play';
+    const color=getTagColor(t.label);b.style.setProperty('--tag-color',color);b.style.backgroundColor=tagTint(color);
     const name=document.createElement('span'),time=document.createElement('span');
     name.className='saved-name';name.textContent=(timedTag(t)?'▶ ':'')+t.label;time.className='saved-time';time.textContent=timedTag(t)?formatSketchTime(t.start)+' ～ '+formatSketchTime(t.end):formatSketchTime(t.time);b.append(name,time);
     if(t.note){const note=document.createElement('span');note.className='saved-note';note.textContent=t.note;b.append(note);}
@@ -1419,13 +1431,41 @@ function checkClipEnd(){
     tagRangeMessage('区間再生が終了しました。');
   }
 }
-f.addEventListener('change',()=>{const file=f.files[0];if(!file)return;key=[file.name,file.size,file.lastModified].join(':');try{const stored=JSON.parse(localStorage.getItem('hb-video-tags:'+key)||'[]');tags=Array.isArray(stored)?stored:[];}catch{tags=[];}activeClip=null;clearTagRange();$('videoTagNote').value='';tagRangeMessage('');strokes=[];active=null;undoStack=[];pendingSketch=null;rangeStart=null;rangeEnd=null;draftTime=null;editingItem=null;
+f.addEventListener('change',()=>{const file=f.files[0];if(!file)return;key=[file.name,file.size,file.lastModified].join(':');try{const stored=JSON.parse(localStorage.getItem('hb-video-tags:'+key)||'[]');tags=Array.isArray(stored)?stored:[];}catch{tags=[];}activeClip=null;tagColorFilter='';clearTagRange();$('videoTagNote').value='';tagRangeMessage('');strokes=[];active=null;undoStack=[];pendingSketch=null;rangeStart=null;rangeEnd=null;draftTime=null;editingItem=null;
 try{const saved=JSON.parse(localStorage.getItem('hb-video-sketches:'+key)||'[]');savedSketches=Array.isArray(saved)?saved:[];}catch{savedSketches=[];}
 draw();render();renderSavedSketches();renderRange();sketchMessage('');});
-const tagSettingsKey='hb-video-tag-types-v1';
+const tagSettingsKey='hb-video-tag-settings-v2',legacyTagSettingsKey='hb-video-tag-types-v1';
 const defaultTagTypes=['得点','GK','ミス','好プレー'];
-let tagTypes=defaultTagTypes.slice();
-try{const stored=JSON.parse(localStorage.getItem(tagSettingsKey));if(Array.isArray(stored)&&stored.every(t=>typeof t==='string'&&t.trim()&&t.length<=40))tagTypes=[...new Set(stored)];}catch{}
+const defaultTagColors=new Map([['得点','#16803d'],['GK','#2563eb'],['ミス','#c63d38'],['好プレー','#d49b16']]);
+const fallbackTagColor='#087f75';
+let tagTypes=defaultTagTypes.slice(),tagColors=new Map(defaultTagColors);
+const validColor=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c);
+const validTypes=arr=>Array.isArray(arr)&&arr.every(t=>typeof t==='string'&&t.trim()&&t.length<=40);
+try{
+  const stored=JSON.parse(localStorage.getItem(tagSettingsKey));
+  if(stored&&validTypes(stored.types)){
+    tagTypes=[...new Set(stored.types)];
+    if(Array.isArray(stored.colors))for(const entry of stored.colors){if(Array.isArray(entry)&&typeof entry[0]==='string'&&validColor(entry[1]))tagColors.set(entry[0],entry[1].toLowerCase());}
+  }else{
+    const old=JSON.parse(localStorage.getItem(legacyTagSettingsKey));if(validTypes(old))tagTypes=[...new Set(old)];
+  }
+}catch{}
+function getTagColor(label){return tagColors.get(label)||fallbackTagColor;}
+function colorRGB(color){return [1,3,5].map(i=>parseInt(color.slice(i,i+2),16));}
+function tagTextColor(color){
+  const rgb=colorRGB(color).map(n=>{const c=n/255;return c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4);});
+  return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]>.179?'#000000':'#ffffff';
+}
+function tagTint(color){return 'rgb('+colorRGB(color).map(n=>Math.round(255*.88+n*.12)).join(',')+')';}
+function renderTagColorFilter(){
+  const select=$('videoTagFilter'),groups=new Map();
+  for(const t of tags){const color=getTagColor(t.label);if(!groups.has(color))groups.set(color,new Set());groups.get(color).add(t.label);}
+  if(!groups.has(tagColorFilter))tagColorFilter='';
+  select.replaceChildren();const all=document.createElement('option');all.value='';all.textContent='すべての色';select.append(all);
+  for(const [color,labels] of groups){const opt=document.createElement('option');opt.value=color;opt.textContent=[...labels].join('・');opt.style.backgroundColor=color;opt.style.color=tagTextColor(color);select.append(opt);}
+  select.value=tagColorFilter;$('videoTagFilterRow').hidden=groups.size<2&&!tagColorFilter;
+}
+$('videoTagFilter').addEventListener('change',()=>{tagColorFilter=$('videoTagFilter').value;render();});
 const settingsStatus=$('videoTagSettingsStatus');
 function tagMessage(message){settingsStatus.textContent=message;}
 function recordVideoTag(label){
@@ -1434,6 +1474,7 @@ function recordVideoTag(label){
   const item={time:tagStart??v.currentTime,label,note:$('videoTagNote').value};
   if(tagStart!==null&&tagEnd!==null){item.start=tagStart;item.end=tagEnd;}
   const next=editingTag&&tags.includes(editingTag)?tags.map(old=>old===editingTag?item:old):[...tags,item];
+  if(tagColorFilter&&tagColorFilter!==getTagColor(label))tagColorFilter='';
   if(persistTags(next,timedTag(item)?'タグの区間を保存しました。':'タグを保存しました。')){clearTagRange();$('videoTagNote').value='';}
 }
 function renderTagTypes(){
@@ -1441,17 +1482,22 @@ function renderTagTypes(){
   buttons.replaceChildren();list.replaceChildren();
   if(!tagTypes.length){const empty=document.createElement('span');empty.className='small';empty.textContent='タグを追加してください。';buttons.append(empty);}
   tagTypes.forEach((label,i)=>{
-    const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('data-kind',label==='得点'?'goal':label==='GK'?'gk':label==='ミス'?'miss':label==='好プレー'?'good':'custom');b.onclick=()=>recordVideoTag(label);buttons.append(b);
-    const row=document.createElement('div'),input=document.createElement('input'),edit=document.createElement('button'),del=document.createElement('button');
+    const color=getTagColor(label),b=document.createElement('button');b.type='button';b.textContent=label;
+    b.setAttribute('data-kind',label==='得点'?'goal':label==='GK'?'gk':label==='ミス'?'miss':label==='好プレー'?'good':'custom');
+    b.style.backgroundColor=color;b.style.borderColor=color;b.style.color=tagTextColor(color);b.onclick=()=>recordVideoTag(label);buttons.append(b);
+    const row=document.createElement('div'),input=document.createElement('input'),picker=document.createElement('input'),edit=document.createElement('button'),del=document.createElement('button');
     row.className='row';input.value=label;input.maxLength=40;input.setAttribute('aria-label',label+' のタグ名');
-    edit.type='button';edit.textContent='変更';edit.onclick=()=>{
-      const next=input.value.trim();if(next===label){tagMessage('変更はありません。');return;}
+    picker.type='color';picker.value=color;picker.setAttribute('aria-label',label+' のタグ色');picker.title='タグの色を選ぶ';
+    edit.type='button';edit.textContent='保存';edit.onclick=()=>{
+      const next=input.value.trim(),nextColor=validColor(picker.value)?picker.value.toLowerCase():color;
+      if(next===label&&nextColor===color){tagMessage('変更はありません。');return;}
       if(!validTagName(next,i))return;
-      const updated=tagTypes.slice();updated[i]=next;updateTagTypes(updated,'タグ名を変更しました。');
+      const updated=tagTypes.slice(),colors=new Map(tagColors);updated[i]=next;colors.set(next,nextColor);
+      updateTagTypes(updated,colors,'タグの設定を保存しました。');
     };
     input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();edit.click();}});
-    del.type='button';del.className='danger';del.textContent='削除';del.setAttribute('aria-label',label+' を削除');del.onclick=()=>{updateTagTypes(tagTypes.filter((_,j)=>j!==i),'タグの種類を削除しました。記録済みのタグは残ります。');};
-    row.append(input,edit,del);list.append(row);
+    del.type='button';del.className='danger';del.textContent='削除';del.setAttribute('aria-label',label+' を削除');del.onclick=()=>{updateTagTypes(tagTypes.filter((_,j)=>j!==i),new Map(tagColors),'タグの種類を削除しました。記録済みのタグと色は残ります。');};
+    row.append(input,picker,edit,del);list.append(row);
   });
 }
 function validTagName(name,skip=-1){
@@ -1460,12 +1506,17 @@ function validTagName(name,skip=-1){
   if(tagTypes.some((t,i)=>i!==skip&&t===name)){tagMessage('同じ名前のタグがすでにあります。');return false;}
   return true;
 }
-function updateTagTypes(next,message){
-  tagTypes=next;let saved=true;
-  try{localStorage.setItem(tagSettingsKey,JSON.stringify(tagTypes));}catch{saved=false;}
-  renderTagTypes();tagMessage(saved?message:message+' 端末に保存できなかったため、再読み込みで消える場合があります。');
+function updateTagTypes(next,colors,message){
+  try{localStorage.setItem(tagSettingsKey,JSON.stringify({types:next,colors:[...colors]}));}
+  catch{tagMessage('端末に保存できませんでした。保存容量を確認してください。');return false;}
+  tagTypes=next;tagColors=colors;renderTagTypes();render();tagMessage(message);return true;
 }
-function addTagType(){const input=$('newVideoTag'),name=input.value.trim();if(!validTagName(name))return;updateTagTypes([...tagTypes,name],'タグを追加しました。');input.value='';}
+function addTagType(){
+  const input=$('newVideoTag'),picker=$('newVideoTagColor'),name=input.value.trim();
+  if(!validTagName(name))return;
+  const colors=new Map(tagColors);colors.set(name,validColor(picker.value)?picker.value.toLowerCase():fallbackTagColor);
+  if(updateTagTypes([...tagTypes,name],colors,'タグを追加しました。'))input.value='';
+}
 $('addVideoTag').onclick=addTagType;
 $('newVideoTag').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();addTagType();}});
 renderTagTypes();
