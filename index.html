@@ -137,12 +137,12 @@ main > section:has(#realGoal) {
 
 <section class="card">
   <h2>⑤ ゴール・シュートコース分析</h2>
-  <p class="small">選手を選択し、ネット内の9エリアからシュート位置を選んでね。</p>
+  <p class="small">選手・コートのシュート地点・シュートコースを選択。枠外やポスト、クロスバーも選べます。</p>
 
   <div id="realGoal" style="width:100%;max-width:600px;margin:20px auto">
-    <svg id="goalSvg" viewBox="0 0 600 400"
+    <svg id="goalSvg" viewBox="-16 -28 632 428"
          style="width:100%;display:block;touch-action:manipulation"
-         role="img" aria-label="9分割ハンドボールゴール">
+         role="img" aria-label="9分割ハンドボールゴールと枠外のシュートコース">
 
       <defs>
         <pattern id="netPattern" width="12" height="12"
@@ -151,6 +151,8 @@ main > section:has(#realGoal) {
                 stroke="#9ca3af" stroke-width="0.8" fill="none"/>
         </pattern>
       </defs>
+
+      <g id="outsideZones"></g>
 
       <!-- ゴールの奥とネット -->
       <rect x="55" y="45" width="490" height="310"
@@ -163,17 +165,21 @@ main > section:has(#realGoal) {
 
       <!-- ネットの境界 -->
       <rect x="55" y="45" width="490" height="310"
-            fill="none" stroke="#374151" stroke-width="2"/>
+            fill="none" stroke="#374151" stroke-width="2" pointer-events="none"/>
 
       <!-- 赤白のゴール枠 -->
       <g id="goalFrame"></g>
+      <g id="frameZones"></g>
     </svg>
   </div>
 
   <p id="goalSelection" style="text-align:center;font-weight:bold">
-    シュート位置：未選択
+    シュートコース：未選択
   </p>
 
+  <div style="display:flex;justify-content:center;margin:-6px 0 8px">
+    <button type="button" style="font-size:12px;padding:5px 10px" onclick="document.querySelectorAll('#goalSvg .chosen').forEach(el=>el.classList.remove('chosen'));document.getElementById('goalSelection').textContent='シュートコース：未選択'">コース選択を解除</button>
+  </div>
   <div class="actions">
     <button class="success" onclick="saveGoalShot('goal')">⚽ ゴール成功</button>
     <button onclick="saveGoalShot('save')">🧤 GKセーブ</button>
@@ -190,6 +196,27 @@ main > section:has(#realGoal) {
 
   const NS = 'http://www.w3.org/2000/svg';
   let selected = null;
+  function choose(rect, name, index = null, kind = 'net') {
+    selected = {name, index, kind};
+    svg.querySelectorAll('.chosen').forEach(el => el.classList.remove('chosen'));
+    rect.classList.add('chosen');
+    info.textContent = 'シュートコース：' + name + (index ? '（' + index + '番）' : '');
+  }
+  function interactive(rect, name, index, kind) {
+    rect.dataset.course = name;
+    rect.dataset.kind = kind;
+    rect.setAttribute('role','button');
+    rect.setAttribute('tabindex','0');
+    rect.setAttribute('aria-label',name);
+    rect.style.cursor = 'pointer';
+    const title = document.createElementNS(NS,'title');
+    title.textContent = name;
+    rect.appendChild(title);
+    rect.addEventListener('click', () => choose(rect,name,index,kind));
+    rect.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(rect,name,index,kind); }
+    });
+  }
 
   // ネット内を3列×3行に分割
   const x0 = 55, y0 = 45, w = 490, h = 310;
@@ -210,21 +237,7 @@ main > section:has(#realGoal) {
       rect.style.cursor = 'pointer';
       rect.dataset.pos = index;
 
-      rect.addEventListener('click', () => {
-        selected = {
-          index,
-          name: ['左','中央','右'][col] +
-                ['上','中','下'][row]
-        };
-
-        zones.querySelectorAll('.chosen')
-          .forEach(el => el.classList.remove('chosen'));
-
-        rect.classList.add('chosen');
-        info.textContent =
-          'シュート位置：' + selected.name +
-          '（' + index + '番）';
-      });
+      interactive(rect, ['左','中央','右'][col]+['上','中','下'][row], index, 'net');
 
       zones.appendChild(rect);
     }
@@ -233,7 +246,11 @@ main > section:has(#realGoal) {
   // 選択したエリアを青枠で表示
   const style = document.createElementNS(NS, 'style');
   style.textContent =
-    '#goalZones .chosen { fill:rgba(22,119,255,.3); stroke:#1677ff; stroke-width:5; }';
+    `#goalZones .chosen { fill:rgba(22,119,255,.3); stroke:#1677ff; stroke-width:5; }
+    #outsideZones rect.chosen { fill:#fbc99a; stroke:#b45309; stroke-width:3; }
+    #frameZones rect.chosen { fill:#f59e0b; fill-opacity:.65; stroke:#92400e; stroke-width:2; }
+    #goalSvg rect[role=button]:focus-visible { outline:none; stroke:#1677ff; stroke-width:3; }
+    #outsideZones text { pointer-events:none; font-size:17px; font-weight:600; fill:#526174; }`;
   svg.appendChild(style);
 
   // ゴール枠を赤白交互に描画
@@ -265,32 +282,35 @@ main > section:has(#realGoal) {
   stripe(539, 35, 18, 330, true);
   stripe(43, 35, 514, 20, false);
 
-  // シュート位置と結果を既存の記録機能へ渡す
-  window.saveGoalShot = function(type) {
-    if (!selected) {
-      alert('先にネット内のエリアを選んでね');
-      return;
-    }
+  // 枠外は薄い色の選択領域、ポストとバーは赤白の枠そのものを選択。
+  function outside(name,x,y,w,h,label,vertical=false) {
+    const g=document.getElementById('outsideZones');
+    const rect=document.createElementNS(NS,'rect');
+    for(const [key,value] of Object.entries({x,y,width:w,height:h,rx:5,fill:'#f1f5f9',stroke:'#cbd5e1','stroke-width':1.5}))rect.setAttribute(key,value);
+    interactive(rect,name,null,'outside');
+    g.appendChild(rect);
+    const txt=document.createElementNS(NS,'text');
+    const cx=x+w/2,cy=y+h/2;
+    txt.setAttribute('x',cx); txt.setAttribute('y',cy);
+    txt.setAttribute('text-anchor','middle'); txt.setAttribute('dominant-baseline','central');
+    if(vertical)txt.setAttribute('transform','rotate('+ (x<0?-90:90) +' '+cx+' '+cy+')');
+    txt.textContent=label; g.appendChild(txt);
+  }
+  outside('左上枠外',-12,-22,188,53,'左上外');
+  outside('上枠外',180,-22,240,53,'上外');
+  outside('右上枠外',424,-22,188,53,'右上外');
+  outside('左枠外',-12,35,51,330,'左外',true);
+  outside('右枠外',561,35,51,330,'右外',true);
+  function post(name,x,y,w,h) {
+    const rect=document.createElementNS(NS,'rect');
+    for(const [key,value] of Object.entries({x,y,width:w,height:h,fill:'transparent'}))rect.setAttribute(key,value);
+    interactive(rect,name,null,'frame');
+    document.getElementById('frameZones').appendChild(rect);
+  }
+  post('左ポスト',43,55,18,310);
+  post('右ポスト',539,55,18,310);
+  post('クロスバー',43,35,514,20);
 
-    const playerId =
-      Number(document.getElementById('selectedPlayer').value);
-
-    if (!playerId) {
-      alert('先に選手を選択してね');
-      return;
-    }
-
-    record(type, {
-      shotPosition: selected.name,
-      shotZone: selected.index
-    });
-
-    selected = null;
-    zones.querySelectorAll('.chosen')
-      .forEach(el => el.classList.remove('chosen'));
-
-    info.textContent = 'シュート位置：未選択';
-  };
 })();
 </script>
 
@@ -857,16 +877,19 @@ render();
     }
 
     const goalZone =
-      document.querySelector('#goalZones .chosen');
+      document.querySelector('#goalSvg .chosen');
 
-    if (type==='goal'&&!goalZone) {
-      alert('ゴール内のシュートコースを選んでね');
+    if (type==='goal'&&(!goalZone||goalZone.dataset.kind!=='net')) {
+      alert('ゴール成功はネット内の9エリアから選んでね');
       return;
     }
-
-    const index = goalZone?Number(goalZone.dataset.pos):null;
-
-    const position = index?['左', '中央', '右'][(index - 1) % 3]+['上', '中', '下'][Math.floor((index - 1) / 3)]:'';
+    if (type==='save'&&goalZone&&goalZone.dataset.kind!=='net') {
+      alert('GKセーブはネット内のコースを選んでね。分からない場合は未選択でも記録できます。');
+      return;
+    }
+    const index = goalZone?.dataset.pos ? Number(goalZone.dataset.pos) : null;
+    const position = goalZone?.dataset.course || '';
+    const courseKind = goalZone?.dataset.kind || '';
 
     const result = {
       goal: 'ゴール成功',
@@ -882,11 +905,12 @@ render();
       shotDistance: selectedCourt.distance,
       shotPosition: position,
       shotZone: index,
+      shotCourseKind: courseKind,
       description:
         playerName + '：' +
         selectedCourt.area + '（' +
         selectedCourt.distance + '） → ' +
-        position + ' → ' + result
+        (position || 'コース未選択') + ' → ' + result
     }))return;
 
     // 選択状態をリセット
@@ -902,7 +926,7 @@ render();
     info.textContent = 'シュート地点：未選択';
 
     document.getElementById('goalSelection')
-      .textContent = 'シュート位置：未選択';
+      .textContent = 'シュートコース：未選択';
   };
 
 })();
