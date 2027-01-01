@@ -59,6 +59,18 @@ function refreshAnalysis(){
    return {...p,id:prior?.id??id,stats};
  });
  state.our=nval(engine.get(second,'S27'));state.opp=nval(engine.get(second,'Z27'));
+ const periodScores=Array.from({length:7},()=>[0,0]);
+ const periodNames=['前半','後半','第1延長前半','第1延長後半','第2延長前半','第2延長後半','7mTC'];
+ let periodIndex=0;
+ for(let row=10;row<=155;row++){
+   const team=engine.get(second,'B'+row);
+   if(team==='period'){const i=periodNames.indexOf(String(engine.get(second,'E'+row)||'').replace(/[\s　]/g,'').replace(/[１２７ｍＴＣ]/g,c=>({'１':'1','２':'2','７':'7','ｍ':'m','Ｔ':'T','Ｃ':'C'}[c])));if(i>=0)periodIndex=i;continue;}
+   const action=engine.get(second,'D'+row);
+   if(action!=='得点'&&action!=='7m得点')continue;
+   if(good(ta)&&team===ta)periodScores[periodIndex][0]++;
+   else if(good(tb)&&team===tb)periodScores[periodIndex][1]++;
+ }
+ window.hbPeriodScores=periodScores;
  document.getElementById('goalTeamA').previousElementSibling.textContent=good(ta)?String(ta):'Aチーム';
  document.getElementById('goalTeamB').previousElementSibling.textContent=good(tb)?String(tb):'Bチーム';
  render();
