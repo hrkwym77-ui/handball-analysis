@@ -301,6 +301,29 @@ main {
 
 #videoColumn button:focus-visible,#videoColumn input:focus-visible,#videoColumn select:focus-visible,#videoColumn summary:focus-visible{outline:2px solid #123b63;outline-offset:2px}
 @media(min-width:1000px){main{max-width:1800px;grid-template-columns:minmax(230px,1fr) minmax(0,1.65fr) minmax(242px,286px);column-gap:12px}#videoColumn{grid-column:1;grid-row:1}#analysisColumn{grid-column:2}#matchSidebar{grid-column:3}}
+#matchArchiveDialog{width:min(680px,calc(100% - 20px));max-height:90vh;padding:0;border:1px solid #cbd5e1;border-radius:13px;color:#172033;background:white;box-shadow:0 18px 60px #0004}
+#matchArchiveDialog::backdrop{background:#17203399}
+#matchArchiveDialog .archive-head{display:flex;align-items:center;justify-content:space-between;background:#123b63;color:white;padding:13px 16px;gap:8px}
+#matchArchiveDialog h2,#matchArchiveDialog h3{margin:0;font-size:16px}
+#matchArchiveDialog .archive-head button{font-size:12px;padding:7px 10px}
+#matchArchiveDialog .archive-body{padding:14px;display:grid;gap:14px;overflow:auto}
+#matchArchiveDialog section{border:1px solid #dbe3ee;border-radius:9px;padding:12px;min-width:0}
+#matchArchiveDialog label{display:block;font-size:12px;font-weight:600}
+#matchArchiveName{width:100%;margin:5px 0 9px}
+#matchArchiveDialog .archive-actions{display:flex;gap:6px;flex-wrap:wrap}
+#matchArchiveDialog .archive-actions>*{flex:1;min-width:0}
+#matchArchiveDialog button{font-size:12px}
+#matchArchiveDialog .archive-list-head{display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap}
+#matchArchiveDialog .archive-import{position:relative;overflow:hidden;border:1px solid #b6c7d8;background:#e8eef5;color:#123b63;border-radius:6px;padding:8px;cursor:pointer}
+#matchArchiveDialog .archive-import input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#matchArchiveList{max-height:270px;overflow:auto}
+#matchArchiveList .archive-row{border-top:1px solid #e2e8f0;padding:9px 0;display:grid;gap:5px}
+#matchArchiveList .archive-name{font-weight:700;font-size:13px;overflow-wrap:anywhere}
+#matchArchiveList .archive-meta{font-size:11px;color:#64748b}
+#matchArchiveList .archive-current{color:#075e57}
+#matchArchiveStatus{margin:0;font-size:12px;line-height:1.5;color:#123b63;overflow-wrap:anywhere}
+#matchArchiveStatus:empty{display:none}
+#archiveSourcesSection[hidden],#archiveLocalSources[hidden]{display:none}
 .video-jump{font-size:inherit;padding:2px;background:transparent;color:#1769aa}
 </style>
 </head>
@@ -308,7 +331,12 @@ main {
 <header>
 <h1>🤾 ハンドボール分析</h1>
 <div class="small" style="color:#dbeafe">試合記録・シュート分析・選手別スタッツ</div>
-<nav style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px"><button id="editRoster" type="button" style="background:white;color:#123b63;padding:8px 14px;border-radius:8px;font-weight:bold">① 選手・試合登録</button><a href="timeline.html" target="_blank" rel="noopener" style="background:white;color:#123b63;padding:8px 14px;border-radius:8px;font-weight:bold;text-decoration:none">⑦ ランニングスコア</a><a href="summary.html" target="_blank" rel="noopener" style="background:white;color:#123b63;padding:8px 14px;border-radius:8px;font-weight:bold;text-decoration:none">⑧ 集計</a></nav></header>
+<nav style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px"><button id="editRoster" type="button" style="background:white;color:#123b63;padding:8px 14px;border-radius:8px;font-weight:bold">① 選手・試合登録</button><a href="timeline.html" target="_blank" rel="noopener" style="background:white;color:#123b63;padding:8px 14px;border-radius:8px;font-weight:bold;text-decoration:none">⑦ ランニングスコア</a><a href="summary.html" target="_blank" rel="noopener" style="background:white;color:#123b63;padding:8px 14px;border-radius:8px;font-weight:bold;text-decoration:none">⑧ 集計</a><button type="button" id="openMatchArchive" style="background:#d6f0e8;color:#075e57;padding:8px 14px;border-radius:8px;font-weight:bold">試合保存・復元</button></nav></header>
+<dialog id="matchArchiveDialog" aria-labelledby="matchArchiveTitle"><div class="archive-head"><h2 id="matchArchiveTitle">試合保存・復元</h2><button type="button" id="closeMatchArchive" aria-label="閉じる">閉じる</button></div><div class="archive-body">
+<section><label for="matchArchiveName">試合名</label><input id="matchArchiveName" maxlength="120" placeholder="大会名・対戦相手など"><div class="archive-actions"><button type="button" id="saveMatchArchive" class="primary">試合分析を保存</button><button type="button" id="copyMatchArchive">別名保存</button></div><button type="button" id="exportCurrentMatch" style="width:100%;margin-top:6px">現在の保存ファイル出力</button><p class="small">現在の記録・タグ・スケッチ・読み込み済みの動画を保存します。ライブ録画は先に動画として保存してください。</p></section>
+<section id="archiveSourcesSection" hidden><h3>この試合の映像</h3><div class="archive-actions"><select id="archiveSourceSelect" aria-label="保存した映像を選択"></select><button type="button" id="archiveOpenSource">映像を開く</button></div></section><section id="archiveLocalSources" hidden><h3>以前の動画分析を追加</h3><p class="small">タグだけが端末に残っている動画を、この試合に関連付けられます。元動画も保存する場合は再度読み込んでください。</p><div class="archive-actions"><select id="archiveLocalSourceSelect" aria-label="以前の動画分析を選択"></select><button type="button" id="archiveAddLocalSource">この試合に追加</button></div></section>
+<section><div class="archive-list-head"><h3>過去の試合</h3><label class="archive-import">保存ファイルを取り込む<input id="importMatchArchive" type="file" accept=".hbmatch"></label></div><p class="small">ファイル出力した .hbmatch を別の端末へ移して開けます。</p><div id="matchArchiveList"></div></section>
+<p id="matchArchiveStatus" role="status"></p></div></dialog>
 <main>
 <aside id="videoColumn" aria-label="動画編集">
 <section class="card video-workspace">
@@ -838,6 +866,7 @@ function resetMatch(){
  shotPoints=[];
  state.players.forEach(p=>Object.keys(p.stats).forEach(k=>p.stats[k]=0));
  if(window.HBLink)window.HBLink.refresh();else render();
+ if(window.hbMatchArchiveNewDraft)window.hbMatchArchiveNewDraft();
 }
 function formatTime(){return new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
 function timerParts(total){
@@ -1373,7 +1402,7 @@ render();
 
 <script src="workbook-engine.js"></script>
 
-<script src="workbook-editor.js?v=header-nav3"></script>
+<script src="workbook-editor.js?v=archive-v1"></script>
 <script>
 (()=> {
  const $=id=>document.getElementById(id),native=$('matchVideo'),capture=$('screenPreview'),fileInput=$('matchVideoFile'),status=$('videoStatus'),events=new EventTarget();
@@ -1427,10 +1456,11 @@ render();
   transition++;destroyYT();clearNative();kind=next;fileDurationHint=0;setSource(null);updateUI();
   say(next==='file'?'試合動画を選択してください。':next==='youtube'?'YouTubeのライブURLを入力してください。':'共有する画面を選択してください。');return true;
  }
- function loadFile(file,hint=0,previousKey=null){
+ function loadFile(file,hint=0,previousKey=null,forcedKey=null){
   clearNative();kind='file';$('videoSourceSelect').value='file';fileDurationHint=hint;
   let fileKey=[file.name,file.size,file.lastModified].join(':');
   try{const alias='hb-live-file-key:'+file.name+':'+file.size;if(previousKey)localStorage.setItem(alias,JSON.stringify({key:fileKey,duration:hint}));else{const saved=JSON.parse(localStorage.getItem(alias));if(saved&&typeof saved.key==='string'){fileKey=saved.key;fileDurationHint=Number(saved.duration)||hint;}}}catch{}
+  if(forcedKey)fileKey=forcedKey;
   const next={kind:'file',key:fileKey,name:file.name,file};
   objectURL=URL.createObjectURL(file);native.src=objectURL;native.load();setSource(next,previousKey);updateUI();say(file.name);
  }
@@ -1554,7 +1584,21 @@ render();
  events.addEventListener('error',()=>say('この動画形式を再生できません。別の形式をお試しください。'));
  for(const event of ['play','pause','ended','loadedmetadata'])events.addEventListener(event,updateUI);
  setInterval(()=>{if(kind==='screen'&&(screenStream||replay)){notify('timeupdate');updateUI();}},200);
- window.hbVideoController={media,get source(){return source;},get kind(){return kind;},get canSeek(){return kind!=='screen'||!!recorder||replay;}};
+ async function openArchivedSource(item){
+  if(!item||!item.key)return false;
+  if(item.kind==='youtube'&&/^[A-Za-z0-9_-]{11}$/.test(item.id||'')){
+   if(kind!=='youtube'&&!await changeKind('youtube'))return false;
+   $('youtubeURL').value='https://www.youtube.com/watch?v='+item.id;$('loadYoutube').click();return true;
+  }
+  if(item.kind==='file'&&item.file instanceof Blob){
+   if(kind!=='file'&&!await changeKind('file'))return false;
+   const savedFile=new File([item.file],item.fileName||item.name,{type:item.fileType||item.file.type,lastModified:Number(item.lastModified)||0});
+   loadFile(savedFile,Number(item.duration)||0,null,item.key);return true;
+  }
+  if(kind!=='file'&&!await changeKind('file'))return false;
+  clearNative();setSource({kind:item.kind||'file',key:item.key,name:item.name||'保存済み映像',file:null,id:item.id});updateUI();say('映像本体がありません。タグ・スケッチは復元済みです。同じ動画を選択すると再生できます。');return true;
+ }
+ window.hbVideoController={media,openArchivedSource,get source(){return source;},get kind(){return kind;},get canSeek(){return kind!=='screen'||!!recorder||replay;},get hasUnsavedRecording(){return kind==='screen'&&!!recorder;} };
  updateUI();
 })();
 </script>
@@ -2164,7 +2208,110 @@ $('exportMediaBundle').onclick=async()=>{
   finally{if(source)source.close();button.disabled=excel.disabled=false;}
 };
 
+window.hbVideoAnalysisSnapshot=()=>({key,tags:JSON.parse(JSON.stringify(tags)),sketches:JSON.parse(JSON.stringify(savedSketches))});
 render();renderSavedSketches();renderRange();draw();
+})();
+</script><script>
+(()=>{
+const $=id=>document.getElementById(id),dialog=$('matchArchiveDialog'),controller=window.hbVideoController;
+const DB='hb-match-archives-v1',STORE='projects',WORKBOOK='handball-workbook-v2',REPORT='handball-reports-v1',SETTINGS='hb-video-tag-settings-v2',LEGACY='hb-video-tag-types-v1',ACTIVE='hb-active-match-archive',PENDING='hb-pending-match-restore';
+const registry=new Map();let dbPromise=null,busy=false,activeId=null,lastActiveKey=null;
+try{activeId=sessionStorage.getItem(ACTIVE);}catch{}
+const message=t=>{$('matchArchiveStatus').textContent=t;};
+function read(k){try{return localStorage.getItem(k);}catch{return null;}}
+function parse(raw,fallback){try{return raw===null?fallback:JSON.parse(raw);}catch{return fallback;}}
+function uid(){return globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);}
+function db(){
+ if(dbPromise)return dbPromise;
+ dbPromise=new Promise((resolve,reject)=>{if(!window.indexedDB){reject(new Error('このブラウザは試合保存に未対応です。'));return;}const req=indexedDB.open(DB,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE,{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('保存領域を開けません。'));req.onblocked=()=>reject(new Error('ほかのタブを閉じて再試行してください。'));}).catch(e=>{dbPromise=null;throw e;});return dbPromise;
+}
+async function dbOp(mode,action){const database=await db();return new Promise((resolve,reject)=>{const tx=database.transaction(STORE,mode),store=tx.objectStore(STORE);let result,req;try{req=action(store);req.onsuccess=()=>{result=req.result;};}catch(e){reject(e);return;}tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(tx.error||req.error||new Error('保存領域の操作に失敗しました。'));tx.onabort=()=>reject(tx.error||new Error('保存を中止しました。'));});}
+const put=p=>dbOp('readwrite',s=>s.put(p)),get=k=>dbOp('readonly',s=>s.get(k)),all=()=>dbOp('readonly',s=>s.getAll());
+function remember(item){
+ if(!item||typeof item.key!=='string'||!item.key)return;
+ const old=registry.get(item.key),base={...old,kind:item.kind||old?.kind||'file',key:item.key,name:item.name||old?.name||item.key,id:item.id||old?.id||null},file=item.file||old?.file;
+ if(file instanceof Blob){base.file=file;base.fileName=item.fileName||file.name||old?.fileName||base.name;base.fileType=item.fileType||file.type||old?.fileType||'';base.lastModified=Number(item.lastModified??file.lastModified??old?.lastModified)||0;}
+ if(Number.isFinite(item.duration))base.duration=item.duration;registry.set(base.key,base);
+}
+if(controller?.source)remember(controller.source);
+controller?.media.addEventListener('sourcechange',e=>{if(e.detail.source){const next=e.detail.source,prior=e.detail.previousKey;
+ if(prior&&prior!==next.key){registry.delete(prior);if(typeof state!=='undefined'&&Array.isArray(state.events)){for(const event of state.events)if(event.videoKey===prior)event.videoKey=next.key;if(window.HBLink?.ready())window.HBLink.refresh();}}
+ remember(next);lastActiveKey=next.key;showSources();}});
+function inferred(key){if(key.startsWith('youtube:'))return {kind:'youtube',key,id:key.slice(8),name:'YouTube '+key.slice(8)};if(key.startsWith('screen:'))return {kind:'screen',key,name:'ライブ画面（映像未保存）'};const m=/^(.+):\d+:\d+$/.exec(key);return {kind:'file',key,name:m?m[1]:key};}
+function arrayAt(prefix,key){const data=parse(read(prefix+key),[]);return Array.isArray(data)?data:[];}
+function capture(name,projectId=null,extraKeys=[]){
+ if(!window.HBLink?.ready())throw new Error('記録用紙の読み込み完了後に保存してください。');
+ if(typeof syncTimerClock==='function')syncTimerClock();
+ const wb=window.HBLink.archiveSnapshot?.()||parse(read(WORKBOOK),null);
+ if(!wb||wb.version!==2)throw new Error('試合記録を取得できません。ページを再読み込みしてください。');
+ const live=controller?.source;if(live){remember({...live,duration:controller.media.duration});lastActiveKey=live.key;}
+ const keys=new Set(registry.keys());for(const ev of wb.events||[])if(typeof ev.videoKey==='string'&&ev.videoKey)keys.add(ev.videoKey);for(const k of extraKeys)if(typeof k==='string'&&k)keys.add(k);
+ const current=window.hbVideoAnalysisSnapshot?.();
+ const sources=[...keys].map(k=>({...registry.get(k)||inferred(k),tags:current?.key===k?current.tags:arrayAt('hb-video-tags:',k),sketches:current?.key===k?current.sketches:arrayAt('hb-video-sketches:',k)}));
+ return {format:'handball-match',version:1,id:projectId||uid(),name,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),workbook:wb,report:parse(read(REPORT),null),settings:parse(read(SETTINGS),null),legacy:parse(read(LEGACY),null),activeKey:keys.has(lastActiveKey)?lastActiveKey:null,sources};
+}
+function defaultName(){const a=window.matchRegistration?.A?.shortName,b=window.matchRegistration?.B?.shortName,report=parse(read(REPORT),null);return ([report?.match,a&&b?a+' vs '+b:''].filter(Boolean).join('　')||'試合分析 '+new Date().toLocaleDateString('ja-JP')).slice(0,120);}
+function prettySize(n){return n>=1073741824?(n/1073741824).toFixed(1)+' GB':n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.ceil(n/1024))+' KB';}
+function summary(p){const src=p.sources||[],tag=src.reduce((n,x)=>n+(x.tags?.length||0),0),sketch=src.reduce((n,x)=>n+(x.sketches?.length||0),0),bytes=src.reduce((n,x)=>n+(x.file?.size||0),0);return (p.workbook?.events?.length||0)+'記録 / タグ '+tag+' / スケッチ '+sketch+(bytes?' / 動画 '+prettySize(bytes):' / 動画ファイルなし');}
+function setBusy(v){busy=v;for(const el of dialog.querySelectorAll('button:not(#closeMatchArchive),input,select'))el.disabled=v;}
+function showSources(){const select=$('archiveSourceSelect');select.replaceChildren();for(const x of registry.values()){const option=document.createElement('option');option.value=x.key;option.textContent=x.name+(x.kind==='file'&&!x.file?'（元動画なし）':'');select.append(option);}$('archiveSourcesSection').hidden=!registry.size;if(lastActiveKey)select.value=lastActiveKey;
+ const local=$('archiveLocalSourceSelect'),keys=new Set();local.replaceChildren();try{for(let i=0;i<localStorage.length;i++){const storageKey=localStorage.key(i);for(const prefix of ['hb-video-tags:','hb-video-sketches:'])if(storageKey?.startsWith(prefix))keys.add(storageKey.slice(prefix.length));}}catch{}
+ for(const key of keys){if(registry.has(key))continue;const nt=arrayAt('hb-video-tags:',key).length,ns=arrayAt('hb-video-sketches:',key).length;if(!nt&&!ns)continue;const option=document.createElement('option');option.value=key;option.textContent=inferred(key).name+'（タグ '+nt+' / スケッチ '+ns+'）';local.append(option);}
+ $('archiveLocalSources').hidden=!local.children.length;
+}
+async function drawList(){
+ const list=$('matchArchiveList');list.replaceChildren();
+ try{const items=(await all()).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));if(!items.length){const p=document.createElement('p');p.className='small';p.textContent='保存した試合はまだありません。';list.append(p);return;}
+ for(const project of items){const row=document.createElement('div'),name=document.createElement('div'),meta=document.createElement('div'),actions=document.createElement('div'),open=document.createElement('button'),download=document.createElement('button');row.className='archive-row';name.className='archive-name'+(project.id===activeId?' archive-current':'');name.textContent=project.name+(project.id===activeId?'（編集中）':'');meta.className='archive-meta';meta.textContent=new Date(project.updatedAt).toLocaleString('ja-JP')+' ｜ '+summary(project);actions.className='archive-actions';open.type='button';open.className='primary';open.textContent='開く';open.onclick=()=>restoreProject(project.id);download.type='button';download.textContent='保存ファイル出力';download.onclick=()=>exportProject(project.id);actions.append(open,download);row.append(name,meta,actions);list.append(row);}
+ }catch(e){message('試合一覧を取得できません。'+(e.message||''));}
+}
+async function saveProject(asNew){if(busy)return;const name=$('matchArchiveName').value.trim()||defaultName();setBusy(true);
+ try{const p=capture(name,asNew?null:activeId);if(!asNew&&activeId){const prev=await get(activeId);if(prev)p.createdAt=prev.createdAt;}await put(p);activeId=p.id;try{sessionStorage.setItem(ACTIVE,activeId);}catch{}$('matchArchiveName').value=name;await drawList();showSources();message('試合分析を保存しました。'+(controller?.hasUnsavedRecording?' ライブ録画本体は未保存です。録画を保存して再度試合を保存してください。':'')+' 別端末への移動は保存ファイル出力を利用してください。');}
+ catch(e){message('保存できませんでした。'+(e.message||'端末の容量を確認してください。'));}finally{setBusy(false);}
+}
+function obj(x){return x!==null&&typeof x==='object'&&!Array.isArray(x);}
+const time=n=>Number.isFinite(n)&&n>=0;
+const range=t=>(t.start===undefined&&t.end===undefined)||(time(t.start)&&time(t.end)&&t.end>t.start);
+function validTag(t){return obj(t)&&typeof t.label==='string'&&t.label.length<=200&&time(t.time)&&(t.note===undefined||typeof t.note==='string')&&range(t);}
+const tools=new Set(['spotlight','pen','arrow','line','circle','rect']);
+function validSketch(t){return obj(t)&&time(t.time)&&Array.isArray(t.strokes)&&t.strokes.every(st=>obj(st)&&tools.has(st.tool)&&Array.isArray(st.points)&&st.points.length&&st.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))&&(st.width===undefined||Number.isFinite(st.width))&&(st.color===undefined||typeof st.color==='string'))&&range(t);}
+function validate(p){
+ if(!obj(p)||p.format!=='handball-match'||p.version!==1||typeof p.name!=='string'||!p.name.trim()||p.name.length>120||!obj(p.workbook)||p.workbook.version!==2||!obj(p.workbook.changes)||!obj(p.workbook.synced)||!Array.isArray(p.workbook.events)||!p.workbook.events.every(obj)||!Array.isArray(p.sources)||p.sources.length>1000)throw new Error('対応していない試合保存ファイルです。');
+ if(!Object.entries(p.workbook.changes).every(([k,v])=>/^[0-4]![A-Z]+\d+$/.test(k)&&(v===null||['string','number','boolean'].includes(typeof v))))throw new Error('記録用紙データが不正です。');
+ const keys=new Set();for(const x of p.sources){if(!obj(x)||typeof x.key!=='string'||!x.key||x.key.length>1024||keys.has(x.key)||!['file','youtube','screen'].includes(x.kind)||typeof x.name!=='string'||!Array.isArray(x.tags)||!x.tags.every(validTag)||!Array.isArray(x.sketches)||!x.sketches.every(validSketch))throw new Error('動画分析データが不正です。');if(x.kind==='youtube'&&(!/^[A-Za-z0-9_-]{11}$/.test(x.id||'')||x.key!=='youtube:'+x.id))throw new Error('YouTube情報が不正です。');keys.add(x.key);}
+ if(p.activeKey!=null&&!keys.has(p.activeKey))throw new Error('保存した映像情報が不正です。');return p;
+}
+function localRestore(p){
+ const writes=new Map([[WORKBOOK,JSON.stringify(p.workbook)],[REPORT,p.report==null?null:JSON.stringify(p.report)],[SETTINGS,p.settings==null?null:JSON.stringify(p.settings)],[LEGACY,p.legacy==null?null:JSON.stringify(p.legacy)]]);
+ for(const x of p.sources){writes.set('hb-video-tags:'+x.key,JSON.stringify(x.tags));writes.set('hb-video-sketches:'+x.key,JSON.stringify(x.sketches));}
+ const previous=new Map([...writes.keys()].map(k=>[k,localStorage.getItem(k)]));
+ try{for(const [k,v] of writes){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}}
+ catch(e){for(const [k,v] of previous)try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch{}throw new Error('復元に必要な端末容量が足りません。復元前バックアップを確認してください。');}
+}
+async function restoreProject(projectId){if(busy)return;if(controller?.hasUnsavedRecording){message('先にライブ録画を保存してから試合を切り替えてください。');return;}setBusy(true);
+ try{const p=validate(await get(projectId));if(!confirm('「'+p.name+'」を開きますか？ 現在の分析は復元前バックアップとして保存します。'))return;
+ if(typeof pauseTimer==='function')pauseTimer();
+ const backup=capture('復元前バックアップ '+new Date().toLocaleString('ja-JP'),null,p.sources.map(x=>x.key));await put(backup);
+ const oldActive=sessionStorage.getItem(ACTIVE);sessionStorage.setItem(PENDING,p.id);
+ try{sessionStorage.setItem(ACTIVE,p.id);localRestore(p);}catch(e){sessionStorage.removeItem(PENDING);if(oldActive===null)sessionStorage.removeItem(ACTIVE);else sessionStorage.setItem(ACTIVE,oldActive);throw e;}location.reload();
+ }catch(e){message('試合を開けませんでした。'+(e.message||''));}finally{setBusy(false);}
+}
+const MAGIC='HBMATCH1';
+function encode(p){const sources=[],parts=[];for(const x of p.sources){const {file,...data}=x;if(file instanceof Blob){data.media={size:file.size,name:x.fileName||file.name||x.name,type:x.fileType||file.type,lastModified:Number(x.lastModified)||0};parts.push(file);}sources.push(data);}
+ const header=new TextEncoder().encode(JSON.stringify({...p,sources}));if(header.length>64*1024*1024)throw new Error('分析データが大きすぎます。');const first=new Uint8Array(12);first.set(new TextEncoder().encode(MAGIC));new DataView(first.buffer).setUint32(8,header.length,true);return new Blob([first,header,...parts],{type:'application/octet-stream'});}
+async function decode(file){if(file.size<12)throw new Error('保存ファイルが破損しています。');const head=new Uint8Array(await file.slice(0,12).arrayBuffer()),decoder=new TextDecoder();if(decoder.decode(head.slice(0,8))!==MAGIC)throw new Error('拡張子 .hbmatch の保存ファイルを選択してください。');const length=new DataView(head.buffer).getUint32(8,true);if(!length||length>64*1024*1024||12+length>file.size)throw new Error('保存ファイルのサイズが不正です。');const p=validate(JSON.parse(decoder.decode(await file.slice(12,12+length).arrayBuffer())));let offset=12+length;
+ for(const x of p.sources){if(x.media!==undefined){const m=x.media;if(!obj(m)||!Number.isSafeInteger(m.size)||m.size<0||offset+m.size>file.size||typeof m.name!=='string'||typeof m.type!=='string')throw new Error('元動画データが破損しています。');x.file=file.slice(offset,offset+m.size,m.type);x.fileName=m.name;x.fileType=m.type;x.lastModified=Number(m.lastModified)||0;offset+=m.size;delete x.media;}}
+ if(offset!==file.size)throw new Error('保存ファイルの末尾が不正です。');return p;
+}
+function downloadBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
+async function exportProject(projectId){if(busy)return;setBusy(true);try{const p=validate(await get(projectId));const name=p.name.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,100)||'試合分析';downloadBlob(encode(p),name+'.hbmatch');message('保存ファイルを出力しました。別の端末では「保存ファイルを取り込む」から開いてください。');}catch(e){message('保存ファイル出力に失敗しました。'+(e.message||''));}finally{setBusy(false);}}
+$('importMatchArchive').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file||busy)return;setBusy(true);try{message('保存ファイルを読み込み中…');const p=await decode(file);p.id=uid();p.updatedAt=new Date().toISOString();await put(p);await drawList();message('取り込みました。過去の試合一覧の「開く」を押してください。');}catch(e){message('取り込めませんでした。'+(e.message||''));}finally{setBusy(false);}});
+$('openMatchArchive').onclick=async()=>{if(!dialog.open)dialog.showModal();if(!$('matchArchiveName').value)$('matchArchiveName').value=defaultName();showSources();await drawList();};$('closeMatchArchive').onclick=()=>dialog.close();$('saveMatchArchive').onclick=()=>saveProject(false);$('copyMatchArchive').onclick=()=>saveProject(true);
+$('exportCurrentMatch').onclick=()=>{if(busy)return;setBusy(true);try{const p=validate(capture($('matchArchiveName').value.trim()||defaultName()));const name=p.name.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,100)||'試合分析';downloadBlob(encode(p),name+'.hbmatch');message('現在の分析を保存ファイル出力しました。'+(controller?.hasUnsavedRecording?' ライブ録画本体は未保存です。':''));}catch(e){message('保存ファイル出力に失敗しました。'+(e.message||''));}finally{setBusy(false);}};
+window.hbMatchArchiveNewDraft=()=>{activeId=null;lastActiveKey=null;registry.clear();try{sessionStorage.removeItem(ACTIVE);}catch{}$('matchArchiveName').value='';showSources();message('新しい試合として扱います。保存済み試合は残っています。');};
+$('archiveAddLocalSource').onclick=()=>{const key=$('archiveLocalSourceSelect').value;if(key){remember(inferred(key));showSources();message('以前の動画分析をこの試合に追加しました。元動画が必要なら同じ動画を読み込んでください。');}};
+$('archiveOpenSource').onclick=async()=>{const item=registry.get($('archiveSourceSelect').value);if(item&&await controller?.openArchivedSource(item))dialog.close();};
+(async()=>{let pending=null;try{pending=sessionStorage.getItem(PENDING);if(pending)sessionStorage.removeItem(PENDING);}catch{}if(!activeId&&!pending)return;try{const p=await get(pending||activeId);if(!p)return;activeId=p.id;lastActiveKey=p.activeKey;$('matchArchiveName').value=p.name;for(const x of p.sources||[])remember(x);showSources();if(pending){const source=registry.get(p.activeKey);if(source)await controller?.openArchivedSource(source);message('「'+p.name+'」を復元しました。');}}catch(e){message('保存済み試合を読み込めませんでした。'+(e.message||''));}})();
 })();
 </script></body>
 </html>
