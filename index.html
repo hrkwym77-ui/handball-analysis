@@ -213,14 +213,6 @@ main {
   <div class="report-choice-buttons"><button type="button" data-value="その他" aria-pressed="true" class="report-choice-selected">その他</button><button type="button" data-value="ライン" aria-pressed="false">ライン</button><button type="button" data-value="オーバー" aria-pressed="false">オーバー</button><button type="button" data-value="パス" aria-pressed="false">パス</button><button type="button" data-value="キャッチ" aria-pressed="false">キャッチ</button><button type="button" data-value="ダブル" aria-pressed="false">ダブル</button><button type="button" data-value="チャージ" aria-pressed="false">チャージ</button><button type="button" data-value="キック" aria-pressed="false">キック</button><button type="button" data-value="ブロック" aria-pressed="false">ブロック</button><button type="button" data-value="スロー" aria-pressed="false">スロー</button></div>
 </div>
 </div><div class="actions">
-<button class="success" onclick="record('goal')">⚽ シュート成功</button>
-<button onclick="record('save')">🧤 GKセーブ</button>
-<button onclick="record('miss')">↗ シュートミス</button>
-<button onclick="record('assist')">🤝 アシスト</button>
-<button onclick="record('steal')">✋ スティール</button>
-<button onclick="record('turnover')">❌ ミス・ターンオーバー</button>
-<button onclick="record('block')">🛡 ブロック</button>
-<button onclick="record('push')">押し込み</button>
 <div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid #dbe4ef;padding-top:8px">
 <label>チームミス <select id="teamMissReason"><option>パッシブ</option><option>その他</option></select></label>
 <button type="button" onclick="record('teamTurnover',{playerTeam:'A'})">A チームミス</button>
