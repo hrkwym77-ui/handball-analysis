@@ -31,6 +31,7 @@ button:active{transform:scale(.98)}
 .report-choice-buttons button{padding:9px 12px;min-height:38px;font-size:14px;line-height:1.2;border:1px solid transparent;touch-action:manipulation}
 .report-choice-buttons button.report-choice-selected{color:#fff;background:#1769aa;border-color:#12538b}
 .timer-period{margin:0 0 14px}.timer-period .report-choice-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.timer-period .report-choice-buttons button{padding:7px 3px;font-size:12px;white-space:nowrap}
+.report-choice-buttons button.seven-acquired{background:#e9d5ff;color:#6b21a8;border-color:#d8b4fe}
 .report-choice-buttons button:focus-visible{outline:2px solid #123b63;outline-offset:2px}
 .small{font-size:13px;color:#64748b}
 .score{font-size:38px;font-weight:800;text-align:center;margin:8px}
@@ -197,8 +198,8 @@ main {
 </div>
 <div class="report-choice-group" role="group" aria-labelledby="reportShotLabel" data-report-select="reportShot">
   <div id="reportShotLabel" class="report-choice-label">シュート分類</div>
-  <select id="reportShot" hidden aria-label="シュート分類"><option value="">未分類</option><option>ロング</option><option>カットイン</option><option>サイド</option><option>ポスト</option><option>REB</option><option>PT</option><option>その他</option></select>
-  <div class="report-choice-buttons"><button type="button" data-value="" aria-pressed="true" class="report-choice-selected">未分類</button><button type="button" data-value="ロング" aria-pressed="false">ロング</button><button type="button" data-value="カットイン" aria-pressed="false">カットイン</button><button type="button" data-value="サイド" aria-pressed="false">サイド</button><button type="button" data-value="ポスト" aria-pressed="false">ポスト</button><button type="button" data-value="REB" aria-pressed="false">REB</button><button type="button" data-value="PT" aria-pressed="false">PT</button><button type="button" data-value="その他" aria-pressed="false">その他</button></div>
+  <select id="reportShot" hidden aria-label="シュート分類"><option value="" selected></option><option value="ロング">ロング</option><option value="カットイン">カットイン</option><option value="サイド">サイド</option><option value="ポスト">ポスト</option><option value="REB">REB</option><option value="PT">7m</option></select>
+  <div class="report-choice-buttons"><button type="button" data-value="ロング" aria-pressed="false">ロング</button><button type="button" data-value="カットイン" aria-pressed="false">カットイン</button><button type="button" data-value="サイド" aria-pressed="false">サイド</button><button type="button" data-value="ポスト" aria-pressed="false">ポスト</button><button type="button" data-value="REB" aria-pressed="false">REB</button><button type="button" data-value="PT" aria-pressed="false">7m</button><button type="button" class="seven-acquired" onclick="record('seven',{shotCategory:'PT'})">7m獲得</button></div>
 </div>
 <div class="report-choice-group" role="group" aria-labelledby="reportMissLabel" data-report-select="reportMiss">
   <div id="reportMissLabel" class="report-choice-label">ミス分類</div>
@@ -213,7 +214,6 @@ main {
 <button onclick="record('steal')">✋ スティール</button>
 <button onclick="record('turnover')">❌ ミス・ターンオーバー</button>
 <button onclick="record('block')">🛡 ブロック</button>
-<button onclick="record('seven')">🎯 7mスロー獲得</button>
 <button onclick="record('push')">押し込み</button>
 <div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid #dbe4ef;padding-top:8px">
 <label>チームミス <select id="teamMissReason"><option>パッシブ</option><option>その他</option></select></label>
@@ -457,7 +457,7 @@ let matchDuration=1800;
 let timerStartAt=0,timerStartRemainingMs=1800000,timerFractionMs=0;
 let shotType='goal';
 let shotPoints=[];
-const names={goal:'シュート成功',save:'シュート失敗・GKセーブ',miss:'シュートミス',assist:'アシスト',steal:'スティール',turnover:'ミス・ターンオーバー',block:'ブロック',seven:'7mスロー獲得',penalty:'罰則',push:'押し込み',teamTurnover:'チームミス',timeout:'タイムアウト'};
+const names={goal:'シュート成功',save:'シュート失敗・GKセーブ',miss:'シュートミス',assist:'アシスト',steal:'スティール',turnover:'ミス・ターンオーバー',block:'ブロック',seven:'7m獲得',penalty:'罰則',push:'押し込み',teamTurnover:'チームミス',timeout:'タイムアウト'};
 const $=id=>document.getElementById(id);
 
 function renderPlayers(){
