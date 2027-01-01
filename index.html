@@ -224,8 +224,7 @@ main {
 <button type="button" onclick="record('timeout',{playerTeam:'B'})">B タイムアウト</button>
 </div>
 <div style="grid-column:1/-1;border-top:1px solid #dbe4ef;padding-top:8px">
-<label for="penaltyTarget" class="report-choice-label">罰則対象</label>
-<select id="penaltyTarget" style="width:100%;margin-top:5px" aria-label="罰則対象の選手または役員"><option value="">選手・その他を選択</option></select>
+<div class="report-choice-label">罰則</div>
 </div>
 <button type="button" style="background:#fef3c7;color:#854d0e" onclick="recordPenalty('警告')">警告 🟨</button>
 <button type="button" style="background:#ffedd5;color:#9a3412" onclick="recordPenalty('退場')">2分間退場 ✌️</button>
@@ -469,20 +468,11 @@ function renderPlayers(){
  const old=$('selectedPlayer').value;
  $('selectedPlayer').innerHTML='<option value="">選手を選択</option>'+state.players.map(p=>`<option value="${p.id}" data-team="${p.team==='B'?'B':'A'}" data-number="${esc(p.number||'-')}">#${esc(p.number||'-')} ${esc(p.name)} (${p.team==='B'?'B':'A'})</option>`).join('');
  if(state.players.some(p=>String(p.id)===old))$('selectedPlayer').value=old;
- const target=$('penaltyTarget'),prev=target.value;
- target.innerHTML='<option value="">選手・その他を選択</option>'+['A','B'].map(team=>'<optgroup label="'+team+'チーム">'+state.players.filter(p=>(p.team||'A')===team).map(p=>'<option value="'+p.id+'">#'+esc(p.number||'-')+' '+esc(p.name)+'</option>').join('')+'<option value="other-'+team+'">'+team+'チーム その他（役員等）</option></optgroup>').join('');
- if(Array.from(target.options).some(o=>o.value===prev)&&prev)target.value=prev;
- else target.value=$('selectedPlayer').value;
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-$('selectedPlayer').addEventListener('change',()=>{$('penaltyTarget').value=$('selectedPlayer').value});
-$('penaltyTarget').addEventListener('change',()=>{const v=$('penaltyTarget').value;if(state.players.some(p=>String(p.id)===v)){$('selectedPlayer').value=v;$('selectedPlayer').dispatchEvent(new Event('change',{bubbles:true}))}});
 function penaltyDisplay(v){return v==='退場'?'2分間退場':v==='失格報告書'?'失格（報告書）':v}
 function recordPenalty(label){
- const v=$('penaltyTarget').value;
- if(v==='other-A'||v==='other-B')return record('penalty',{penaltyLabel:label,penaltyRecipient:'other',playerTeam:v.slice(-1)});
- if(!state.players.some(p=>String(p.id)===v)){alert('罰則対象の選手またはその他を選択してね');return false}
- $('selectedPlayer').value=v;return record('penalty',{penaltyLabel:label});
+ return record('penalty',{penaltyLabel:label});
 }
 function record(type,extra={}){
  if(type==='penalty'&&!extra.penaltyLabel&&window.HBLink){let v=prompt('罰則を入力：警告 / 退場 / 失格 / 失格報告書','警告');if(!['警告','退場','失格','失格報告書'].includes(v))return false;extra={...extra,penaltyLabel:v};}
