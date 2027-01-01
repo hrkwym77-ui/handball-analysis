@@ -218,11 +218,7 @@ main {
 <select id="teamActionTeam" hidden aria-label="対象チーム"><option value="" selected></option><option value="A">A</option><option value="B">B</option></select>
 <button type="button" data-value="A" aria-pressed="false">A</button><button type="button" data-value="B" aria-pressed="false">B</button>
 </div>
-<div class="report-choice-buttons"><button type="button" onclick="recordTeamMiss('押し込み')">押し込み</button><button type="button" onclick="recordTeamMiss('パッシブ')">パッシブ</button></div>
-</div>
-<div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap">
-<button type="button" onclick="record('timeout',{playerTeam:'A'})">A タイムアウト</button>
-<button type="button" onclick="record('timeout',{playerTeam:'B'})">B タイムアウト</button>
+<div class="report-choice-buttons"><button type="button" onclick="recordTeamMiss('押し込み')">押し込み</button><button type="button" onclick="recordTeamMiss('パッシブ')">パッシブ</button><button type="button" onclick="recordTeamTimeout()">タイムアウト</button></div>
 </div>
 <div style="grid-column:1/-1;border-top:1px solid #dbe4ef;padding-top:8px">
 <div class="report-choice-label">罰則</div>
@@ -476,6 +472,11 @@ function recordTeamMiss(reason){
  const team=$('teamActionTeam').value;
  if(!['A','B'].includes(team)){alert('チームのAかBを選択してね');return false}
  return record('teamTurnover',{playerTeam:team,missCategory:reason});
+}
+function recordTeamTimeout(){
+ const team=$('teamActionTeam').value;
+ if(!['A','B'].includes(team)){alert('チームのAかBを選択してね');return false}
+ return record('timeout',{playerTeam:team});
 }
 function recordPenalty(label){
  return record('penalty',{penaltyLabel:label});
