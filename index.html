@@ -112,7 +112,7 @@ main > section:has(#realGoal) {
 <label>ミス分類 <select id="reportMiss"><option>その他</option><option>ライン</option><option>オーバー</option><option>パス</option><option>キャッチ</option><option>ダブル</option><option>チャージ</option><option>キック</option><option>ブロック</option><option>スロー</option></select></label>
 </div><div class="actions">
 <button class="success" onclick="record('goal')">⚽ シュート成功</button>
-<button onclick="record('save')">🧤 シュート失敗・GKセーブ</button>
+<button onclick="record('save')">🧤 GKセーブ</button>
 <button onclick="record('miss')">↗ シュートミス</button>
 <button onclick="record('assist')">🤝 アシスト</button>
 <button onclick="record('steal')">✋ スティール</button>
@@ -120,7 +120,17 @@ main > section:has(#realGoal) {
 <button onclick="record('block')">🛡 ブロック</button>
 <button onclick="record('seven')">🎯 7mスロー獲得</button>
 <button onclick="record('push')">押し込み</button>
-<button onclick="record('penalty')">🟨 退場・警告</button>
+<div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid #dbe4ef;padding-top:8px">
+<label>チームミス <select id="teamMissReason"><option>パッシブ</option><option>その他</option></select></label>
+<button type="button" onclick="record('teamTurnover',{playerTeam:'A'})">A チームミス</button>
+<button type="button" onclick="record('teamTurnover',{playerTeam:'B'})">B チームミス</button>
+<button type="button" onclick="record('timeout',{playerTeam:'A'})">A タイムアウト</button>
+<button type="button" onclick="record('timeout',{playerTeam:'B'})">B タイムアウト</button>
+</div>
+<button onclick="record('penalty',{penaltyLabel:'警告'})">🟨 警告</button>
+<button onclick="record('penalty',{penaltyLabel:'退場'})">🟧 退場</button>
+<button onclick="record('penalty',{penaltyLabel:'失格'})">🟥 失格</button>
+<button onclick="record('penalty',{penaltyLabel:'失格報告書'})">🟦 失格（報告書）</button>
 </div>
 </section>
 
@@ -320,7 +330,7 @@ let tick=null;
 let matchDuration=1800;
 let shotType='goal';
 let shotPoints=[];
-const names={goal:'シュート成功',save:'シュート失敗・GKセーブ',miss:'シュートミス',assist:'アシスト',steal:'スティール',turnover:'ミス・ターンオーバー',block:'ブロック',seven:'7mスロー獲得',penalty:'退場・警告',push:'押し込み'};
+const names={goal:'シュート成功',save:'シュート失敗・GKセーブ',miss:'シュートミス',assist:'アシスト',steal:'スティール',turnover:'ミス・ターンオーバー',block:'ブロック',seven:'7mスロー獲得',penalty:'罰則',push:'押し込み',teamTurnover:'チームミス',timeout:'タイムアウト'};
 const $=id=>document.getElementById(id);
 
 function addPlayer(){
@@ -347,16 +357,19 @@ function renderPlayers(){
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function record(type,extra={}){
- if(type==='penalty'&&window.HBLink){let v=prompt('罰則を入力：警告 / 退場 / 失格 / 失格報告書','警告');if(!['警告','退場','失格','失格報告書'].includes(v))return;extra={...extra,penaltyLabel:v};}
+ if(type==='penalty'&&!extra.penaltyLabel&&window.HBLink){let v=prompt('罰則を入力：警告 / 退場 / 失格 / 失格報告書','警告');if(!['警告','退場','失格','失格報告書'].includes(v))return false;extra={...extra,penaltyLabel:v};}
  const id=Number($('selectedPlayer').value);
- const player=state.players.find(p=>p.id===id);
- if(!player){alert('先に選手を選択してね');return}
- const e={period:Number($('reportPeriod').value),attack:$('reportAttack').value,shotCategory:$('reportShot').value||'未分類',missCategory:$('reportMiss').value,id:Date.now()+Math.random(),type,playerId:id,playerName:player.name,playerNumber:player.number,playerTeam:player.team||'A',elapsedSeconds:Math.max(0,matchDuration-state.remaining),time:formatTime(),...extra};
- if(window.HBLink&&!window.HBLink.add(e))return;
+ const teamEvent=['teamTurnover','timeout'].includes(type);
+ const player=teamEvent?{name:extra.playerTeam+'チーム',number:null,team:extra.playerTeam,stats:{}}:state.players.find(p=>p.id===id);
+ if(!player){alert('先に選手を選択してね');return false}
+ const e={period:Number($('reportPeriod').value),attack:$('reportAttack').value,shotCategory:$('reportShot').value||'未分類',missCategory:$('reportMiss').value,id:Date.now()+Math.random(),type,playerId:teamEvent?null:id,playerName:player.name,playerNumber:player.number,playerTeam:player.team||'A',elapsedSeconds:Math.max(0,matchDuration-state.remaining),time:formatTime(),...extra};
+ if(type==='teamTurnover')e.missCategory=$('teamMissReason').value;
+ if(window.HBLink&&!window.HBLink.add(e))return false;
  state.events.push(e);
- player.stats[type]=(player.stats[type]||0)+1;
+ if(!teamEvent)player.stats[type]=(player.stats[type]||0)+1;
  if(type==='goal'){if(player.team==='B')state.opp++;else state.our++;}
  if(window.HBLink)window.HBLink.refresh();else render();
+ return true;
 }
 function adjustScore(team,amount){
  if(window.HBLink){alert('連携中は選手のゴール記録、または記録用紙から得点を変更してください。');return;}
@@ -379,7 +392,7 @@ function renderStats(){
 }
 function renderHistory(){
  $('history').innerHTML=state.events.length?state.events.slice().reverse().slice(0,100).map(e=>{
- let desc=e.description||`${e.playerName}：${names[e.type]||e.type}`;
+ let desc=e.description||`${e.playerName}：${e.penaltyLabel||names[e.type]||e.type}${e.type==='teamTurnover'?'（'+e.missCategory+'）':''}`;
  if(e.type==='score')desc=e.description;
  if(e.type==='shot')desc=`${e.playerName}：位置記録（${e.shotType==='goal'?'成功':'失敗'}）`;
  return `<li>${esc(e.time)}　${esc(desc)}</li>`;
@@ -846,16 +859,14 @@ render();
     const goalZone =
       document.querySelector('#goalZones .chosen');
 
-    if (!goalZone) {
+    if (type==='goal'&&!goalZone) {
       alert('ゴール内のシュートコースを選んでね');
       return;
     }
 
-    const index = Number(goalZone.dataset.pos);
+    const index = goalZone?Number(goalZone.dataset.pos):null;
 
-    const position =
-      ['左', '中央', '右'][(index - 1) % 3] +
-      ['上', '中', '下'][Math.floor((index - 1) / 3)];
+    const position = index?['左', '中央', '右'][(index - 1) % 3]+['上', '中', '下'][Math.floor((index - 1) / 3)]:'';
 
     const result = {
       goal: 'ゴール成功',
@@ -866,7 +877,7 @@ render();
     const playerName =
       playerSelect.selectedOptions[0].textContent;
 
-    record(type, {
+    if(!record(type, {
       shotOrigin: selectedCourt.area,
       shotDistance: selectedCourt.distance,
       shotPosition: position,
@@ -876,7 +887,7 @@ render();
         selectedCourt.area + '（' +
         selectedCourt.distance + '） → ' +
         position + ' → ' + result
-    });
+    }))return;
 
     // 選択状態をリセット
     selectedCourt = null;
@@ -886,7 +897,7 @@ render();
         el.classList.remove('court-selected');
       });
 
-    goalZone.classList.remove('chosen');
+    goalZone?.classList.remove('chosen');
 
     info.textContent = 'シュート地点：未選択';
 

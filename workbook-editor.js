@@ -67,30 +67,46 @@ function rowUsed(r){return ['B','C','D','E','F','G','H'].some(c=>{let v=engine.r
 const labels={goal:'得点',save:'GKセーブ',miss:'シュートミス',assist:'アシスト',steal:'スティール',turnover:'ミス',block:'ブロック',seven:'7mスロー獲得',penalty:'警告'};
 function addLinked(e){
  if(!engine){alert('記録用紙を読み込み中です。少し待ってください。');return false}
- if(!['goal','penalty'].includes(e.type)&&!(['save','miss'].includes(e.type)&&e.shotCategory==='PT'))return true;
- const team=e.playerTeam==='B'?'B':'A',first=data.sheets[0].name;
+ // Official sheets contain only goals, penalties and team timeouts.
+ if(!['goal','penalty','timeout'].includes(e.type))return true;
+ const team=e.playerTeam==='B'?'B':'A',first=data.sheets[0].name,second=data.sheets[1].name;
  const short=engine.get(first,team==='A'?'C9':'C11');
- if(!good(short)||!roster(team).some(p=>Number(p.number)===Number(e.playerNumber))){alert('選手名簿を確認してください。');return false}
+ if(!good(short)||(e.type!=='timeout'&&!roster(team).some(p=>Number(p.number)===Number(e.playerNumber)))){alert('選手名簿を確認してください。');return false}
  let row=10;for(let r=11;r<=155;r++)if(rowUsed(r))row=r;
- if(row>=155){alert('記録用紙の入力欄がいっぱいです。');return false}
- row++;
  const seconds=Math.max(0,Math.floor(e.elapsedSeconds||0)),tm=String(Math.floor(seconds/60)).padStart(2,'0')+String(seconds%60).padStart(2,'0');
- const vals={B:short,C:Number(e.playerNumber),D:e.type==='penalty'?(e.penaltyLabel||'警告'):e.shotCategory==='PT'?(e.type==='goal'?'7m得点':'7m失敗'):labels[e.type],E:tm};
+ let extra={};
+ if(e.type==='timeout'){
+   const slots=team==='A'?['D6','E6','G6']:['L6','M6','O6'];
+   const slot=slots.find(a=>{const v=engine.raw(second,a);return v==null||v===''});
+   if(!slot){alert('記録用紙のタイムアウト欄（3回分）がいっぱいです。');return false}
+   extra[slot]=(Number(e.period)===2?'後 ':'前 ')+tm.slice(0,2)+':'+tm.slice(2);
+ }
+ // Mark a change of half before the next official event; keep it part of undo.
+ let lastPeriod=1;
+ for(let r=10;r<=row;r++)if(engine.raw(second,'B'+r)==='period')lastPeriod=String(engine.raw(second,'E'+r)||'').includes('後')?2:1;
+ const newPeriod=Number(e.period)===2?2:1;
+ if(row+(newPeriod!==lastPeriod?2:1)>155){alert('記録用紙の入力欄がいっぱいです。');return false}
+ if(newPeriod!==lastPeriod){row++;extra['B'+row]='period';extra['E'+row]=newPeriod===2?'後　半':'前　半'}
+ row++;
+ const vals={B:short,D:e.type==='timeout'?'タイムアウト':e.type==='penalty'?(e.penaltyLabel||'警告'):e.shotCategory==='PT'?'7m得点':'得点',E:tm};
+ if(e.type!=='timeout')vals.C=Number(e.playerNumber);
+ for(let [a,v]of Object.entries(extra))applyChange(1,a,v);
  for(let [c,v]of Object.entries(vals))applyChange(1,c+row,v);
- synced[e.id]={row,vals};engine.reset();return true;
+ synced[e.id]={row,vals,extra};engine.reset();return true;
 }
 function removeLinked(e){
  const rec=synced[e.id];if(!rec)return true;
  if(!engine)return false;
- const second=data.sheets[1].name;
- if(Object.entries(rec.vals).some(([c,v])=>engine.raw(second,c+rec.row)!==v)){alert('シート側で該当記録が編集されています。シートで直接修正してください。');return false}
- for(let c of Object.keys(rec.vals))applyChange(1,c+rec.row,null);
+ const second=data.sheets[1].name,fields={...Object.fromEntries(Object.entries(rec.vals||{}).map(([c,v])=>[c+rec.row,v])),...(rec.extra||{})};
+ if(Object.entries(fields).some(([a,v])=>engine.raw(second,a)!==v)){alert('シート側で該当記録が編集されています。シートで直接修正してください。');return false}
+ for(let a of Object.keys(fields))applyChange(1,a,null);
  delete synced[e.id];engine.reset();return true;
 }
 function clearMatch(){
  if(!engine)return false;
  for(let r=11;r<=155;r++)for(let c of ['B','C','D','E','F','G','H'])if(engine.raw(data.sheets[1].name,c+r)!=null)applyChange(1,c+r,null);
  for(let c of ['B','C','D','E','F','G','H','J','K','L','M','N','O','P'])applyChange(1,c+'4',null);
+ for(let a of ['D6','E6','F6','G6','L6','M6','N6','O6'])applyChange(1,a,null);
  synced={};engine.reset();return true;
 }
 window.HBLink={add:addLinked,remove:removeLinked,clear:clearMatch,refresh:()=>{refreshAnalysis();store()},ready:()=>!!engine};
