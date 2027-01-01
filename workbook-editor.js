@@ -14,7 +14,8 @@ const opener=make('button','記録用紙・Excel編集');opener.className='hb-op
 const section=make('section');section.id='hbWorkbook';section.hidden=true;section.setAttribute('aria-label','試合記録用紙の編集');section.innerHTML=`<div class="hb-head"><strong>試合記録用紙</strong><button id="hbClose" type="button">分析画面に戻る</button></div><div class="hb-tools"><button class="hb-primary" id="hbApply">選手登録を分析に反映</button><button id="hbSync">分析画面と再同期</button><button id="hbExport">Excel出力（簡易）</button><button id="hbPrint">表示範囲を印刷</button><small>分析の記録は自動反映・入力はこのブラウザに保存</small></div><div class="hb-formula"><input id="hbAddress" aria-label="セル番地" value="A1"><span>fx</span><input id="hbFormula" aria-label="セル値・数式" placeholder="セルを選択して直接入力"><button id="hbCommit">入力</button></div><div class="hb-nav"><select id="hbPreset" aria-label="表示範囲"></select><button id="hbPrev">前の行</button><button id="hbNext">次の行</button><input id="hbRange" aria-label="セル範囲" placeholder="A1:P50"><button id="hbGo">移動</button><label><input id="hbHidden" type="checkbox">非表示列も表示</label></div><div class="hb-sheet-scroll" id="hbGrid" tabindex="0" aria-label="編集可能な記録用紙"></div><div class="hb-tabs" id="hbTabs" role="tablist"></div><div class="hb-status" id="hbStatus" role="status">読み込み中…</div>`;document.body.append(section);
 const status=t=>$w('hbStatus').textContent=t;const grid=$w('hbGrid');
 const curr=()=>data.sheets[sheetIndex],name=()=>curr().name;
-function store(){try{localStorage.setItem(STORAGE,JSON.stringify({version:2,changes,synced,events:state.events,remaining:state.remaining,duration:matchDuration,timerFractionMs,shotPoints,reportPeriod:document.getElementById('reportPeriod')?.value}));return true}catch(e){status('ブラウザに保存できませんでした。Excel出力で控えを保存してください。');return false}}
+function archiveSnapshot(){if(!engine)return null;return JSON.parse(JSON.stringify({version:2,changes,synced,events:state.events,remaining:state.remaining,duration:matchDuration,timerFractionMs,shotPoints,reportPeriod:document.getElementById('reportPeriod')?.value}));}
+function store(){try{localStorage.setItem(STORAGE,JSON.stringify(archiveSnapshot()));return true}catch(e){status('ブラウザに保存できませんでした。Excel出力で控えを保存してください。');return false}}
 function applyChange(i,a,v){const s=data.sheets[i];const key=i+'!'+a;changes[key]=v; if(v===null||v==='')delete s.cells[a];else s.cells[a]=v}
 function saveChanges(){engine.reset();refreshAnalysis();return store()}
 async function init(){if(engine)return;if(loading)return loading;loading=(async()=>{
@@ -139,7 +140,7 @@ function clearMatch(){
  for(let a of ['D6','E6','F6','G6','L6','M6','N6','O6'])applyChange(1,a,null);
  synced={};engine.reset();return true;
 }
-window.HBLink={add:addLinked,remove:removeLinked,clear:clearMatch,refresh:()=>{refreshAnalysis();store()},ready:()=>!!engine,saveTimer:()=>{if(engine)store()}};
+window.HBLink={add:addLinked,remove:removeLinked,clear:clearMatch,refresh:()=>{refreshAnalysis();store()},ready:()=>!!engine,archiveSnapshot,saveTimer:()=>{if(engine)return store()}};
 $w('hbApply').onclick=()=>{if(!engine)return;refreshAnalysis();store();close();};
 $w('hbSync').onclick=()=>{if(!engine)return;refreshAnalysis();showRange();status('分析画面と記録用紙を再同期しました。');};
 opener.textContent='記録用紙を準備中…';
