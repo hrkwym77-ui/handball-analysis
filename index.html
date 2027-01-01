@@ -212,17 +212,25 @@ main {
   <div class="report-choice-buttons"><button type="button" onclick="record('turnover',{missCategory:'パス'})">パス</button><button type="button" onclick="record('turnover',{missCategory:'キャッチ'})">キャッチ</button><button type="button" onclick="record('turnover',{missCategory:'ラインクロス'})">ラインクロス</button><button type="button" onclick="record('turnover',{missCategory:'オーバーステップ'})">オーバーステップ</button><button type="button" onclick="record('turnover',{missCategory:'オーバータイム'})">オーバータイム</button><button type="button" onclick="record('turnover',{missCategory:'イリーガルドリブル'})">イリーガルドリブル</button><button type="button" onclick="record('turnover',{missCategory:'キック'})">キック</button><button type="button" onclick="record('turnover',{missCategory:'ブロッキング'})">ブロッキング</button><button type="button" onclick="record('turnover',{missCategory:'スロー'})">スロー</button><button type="button" onclick="record('turnover',{missCategory:'押し込み'})">押し込み</button></div>
 </div>
 </div><div class="actions">
-<div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid #dbe4ef;padding-top:8px">
-<label>チームミス <select id="teamMissReason"><option>パッシブ</option><option>その他</option></select></label>
-<button type="button" onclick="record('teamTurnover',{playerTeam:'A'})">A チームミス</button>
-<button type="button" onclick="record('teamTurnover',{playerTeam:'B'})">B チームミス</button>
+<div class="report-choice-group" style="grid-column:1/-1;border-top:1px solid #dbe4ef;padding-top:8px" role="group" aria-labelledby="teamActionLabel">
+<div id="teamActionLabel" class="report-choice-label">チーム</div>
+<div class="report-choice-buttons"><button type="button" onclick="record('teamTurnover',{playerTeam:'A',missCategory:'押し込み'})">A 押し込み</button>
+<button type="button" onclick="record('teamTurnover',{playerTeam:'A',missCategory:'パッシブ'})">A パッシブ</button>
+<button type="button" onclick="record('teamTurnover',{playerTeam:'B',missCategory:'押し込み'})">B 押し込み</button>
+<button type="button" onclick="record('teamTurnover',{playerTeam:'B',missCategory:'パッシブ'})">B パッシブ</button></div>
+</div>
+<div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap">
 <button type="button" onclick="record('timeout',{playerTeam:'A'})">A タイムアウト</button>
 <button type="button" onclick="record('timeout',{playerTeam:'B'})">B タイムアウト</button>
 </div>
-<button onclick="record('penalty',{penaltyLabel:'警告'})">🟨 警告</button>
-<button onclick="record('penalty',{penaltyLabel:'退場'})">🟧 退場</button>
-<button onclick="record('penalty',{penaltyLabel:'失格'})">🟥 失格</button>
-<button onclick="record('penalty',{penaltyLabel:'失格報告書'})">🟦 失格（報告書）</button>
+<div style="grid-column:1/-1;border-top:1px solid #dbe4ef;padding-top:8px">
+<label for="penaltyTarget" class="report-choice-label">罰則対象</label>
+<select id="penaltyTarget" style="width:100%;margin-top:5px" aria-label="罰則対象の選手または役員"><option value="">選手・その他を選択</option></select>
+</div>
+<button type="button" style="background:#fef3c7;color:#854d0e" onclick="recordPenalty('警告')">警告 🟨</button>
+<button type="button" style="background:#ffedd5;color:#9a3412" onclick="recordPenalty('退場')">2分間退場 ✌️</button>
+<button type="button" style="background:#fee2e2;color:#991b1b" onclick="recordPenalty('失格')">失格 🟥</button>
+<button type="button" style="background:#dbeafe;color:#1e40af" onclick="recordPenalty('失格報告書')">失格（報告書） 🟦</button>
 </div>
 </section>
 </div>
@@ -461,17 +469,32 @@ function renderPlayers(){
  const old=$('selectedPlayer').value;
  $('selectedPlayer').innerHTML='<option value="">選手を選択</option>'+state.players.map(p=>`<option value="${p.id}" data-team="${p.team==='B'?'B':'A'}" data-number="${esc(p.number||'-')}">#${esc(p.number||'-')} ${esc(p.name)} (${p.team==='B'?'B':'A'})</option>`).join('');
  if(state.players.some(p=>String(p.id)===old))$('selectedPlayer').value=old;
+ const target=$('penaltyTarget'),prev=target.value;
+ target.innerHTML='<option value="">選手・その他を選択</option>'+['A','B'].map(team=>'<optgroup label="'+team+'チーム">'+state.players.filter(p=>(p.team||'A')===team).map(p=>'<option value="'+p.id+'">#'+esc(p.number||'-')+' '+esc(p.name)+'</option>').join('')+'<option value="other-'+team+'">'+team+'チーム その他（役員等）</option></optgroup>').join('');
+ if(Array.from(target.options).some(o=>o.value===prev)&&prev)target.value=prev;
+ else target.value=$('selectedPlayer').value;
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('selectedPlayer').addEventListener('change',()=>{$('penaltyTarget').value=$('selectedPlayer').value});
+$('penaltyTarget').addEventListener('change',()=>{const v=$('penaltyTarget').value;if(state.players.some(p=>String(p.id)===v)){$('selectedPlayer').value=v;$('selectedPlayer').dispatchEvent(new Event('change',{bubbles:true}))}});
+function penaltyDisplay(v){return v==='退場'?'2分間退場':v==='失格報告書'?'失格（報告書）':v}
+function recordPenalty(label){
+ const v=$('penaltyTarget').value;
+ if(v==='other-A'||v==='other-B')return record('penalty',{penaltyLabel:label,penaltyRecipient:'other',playerTeam:v.slice(-1)});
+ if(!state.players.some(p=>String(p.id)===v)){alert('罰則対象の選手またはその他を選択してね');return false}
+ $('selectedPlayer').value=v;return record('penalty',{penaltyLabel:label});
+}
 function record(type,extra={}){
  if(type==='penalty'&&!extra.penaltyLabel&&window.HBLink){let v=prompt('罰則を入力：警告 / 退場 / 失格 / 失格報告書','警告');if(!['警告','退場','失格','失格報告書'].includes(v))return false;extra={...extra,penaltyLabel:v};}
  const id=Number($('selectedPlayer').value);
- const teamEvent=['teamTurnover','timeout'].includes(type);
- const player=teamEvent?{name:extra.playerTeam+'チーム',number:null,team:extra.playerTeam,stats:{}}:state.players.find(p=>p.id===id);
+ const otherPenalty=type==='penalty'&&extra.penaltyRecipient==='other';
+ const teamEvent=['teamTurnover','timeout'].includes(type)||otherPenalty;
+ if(teamEvent&&!['A','B'].includes(extra.playerTeam))return false;
+ const player=teamEvent?{name:extra.playerTeam+'チーム'+(otherPenalty?' その他（役員等）':''),number:null,team:extra.playerTeam,stats:{}}:state.players.find(p=>p.id===id);
  if(!player){alert('先に選手を選択してね');return false}
  syncTimerClock();
  const e={period:Number($('reportPeriod').value),attack:$('reportAttack').value,shotCategory:$('reportShot').value||'未分類',missCategory:'',id:Date.now()+Math.random(),type,playerId:teamEvent?null:id,playerName:player.name,playerNumber:player.number,playerTeam:player.team||'A',elapsedSeconds:Math.max(0,matchDuration-state.remaining),time:formatTime(),...extra};
- if(type==='teamTurnover')e.missCategory=$('teamMissReason').value;
+ if(type==='teamTurnover'&&!['押し込み','パッシブ'].includes(e.missCategory))return false;
  if(window.HBLink&&!window.HBLink.add(e))return false;
  state.events.push(e);
  if(!teamEvent)player.stats[type]=(player.stats[type]||0)+1;
@@ -500,7 +523,7 @@ function renderStats(){
 }
 function renderHistory(){
  $('history').innerHTML=state.events.length?state.events.slice().reverse().slice(0,100).map(e=>{
- let desc=e.description||`${e.playerName}：${e.penaltyLabel||names[e.type]||e.type}${['turnover','teamTurnover'].includes(e.type)&&e.missCategory?'（'+e.missCategory+'）':''}`;
+ let desc=e.description||`${e.playerName}：${penaltyDisplay(e.penaltyLabel)||names[e.type]||e.type}${['turnover','teamTurnover'].includes(e.type)&&e.missCategory?'（'+e.missCategory+'）':''}`;
  if(e.type==='score')desc=e.description;
  if(e.type==='shot')desc=`${e.playerName}：位置記録（${e.shotType==='goal'?'成功':'失敗'}）`;
  return `<li>${esc(e.time)}　${esc(desc)}</li>`;
@@ -1082,6 +1105,6 @@ render();
 
 <script src="workbook-engine.js"></script>
 
-<script src="workbook-editor.js?v=match-periods"></script>
+<script src="workbook-editor.js?v=team-penalties"></script>
 </body>
 </html>

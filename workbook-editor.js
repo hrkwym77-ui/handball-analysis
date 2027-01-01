@@ -55,7 +55,7 @@ function refreshAnalysis(){
    const prior=old.find(x=>x.team===p.team&&Number(x.number)===Number(p.number));
    const r0=p.team==='A'?'R':'Y',gcol=p.team==='A'?'S':'Z';
    for(let r=10;r<=25;r++)if(Number(engine.get(second,r0+r))===Number(p.number)){stats.goal=nval(engine.get(second,gcol+r));break;}
-   for(const e of state.events)if(e.playerTeam===p.team&&Number(e.playerNumber)===Number(p.number)&&e.type!=='goal'&&stats[e.type]!==undefined)stats[e.type]++;
+   for(const e of state.events)if(e.playerTeam===p.team&&e.playerNumber!=null&&Number(e.playerNumber)===Number(p.number)&&e.type!=='goal'&&stats[e.type]!==undefined)stats[e.type]++;
    return {...p,id:prior?.id??id,stats};
  });
  state.our=nval(engine.get(second,'S27'));state.opp=nval(engine.get(second,'Z27'));
@@ -72,7 +72,8 @@ function addLinked(e){
  if(!['goal','penalty','timeout'].includes(e.type))return true;
  const team=e.playerTeam==='B'?'B':'A',first=data.sheets[0].name,second=data.sheets[1].name;
  const short=engine.get(first,team==='A'?'C9':'C11');
- if(!good(short)||(e.type!=='timeout'&&!roster(team).some(p=>Number(p.number)===Number(e.playerNumber)))){alert('選手名簿を確認してください。');return false}
+ const otherPenalty=e.type==='penalty'&&e.penaltyRecipient==='other';
+ if(!good(short)||(e.type!=='timeout'&&!otherPenalty&&!roster(team).some(p=>Number(p.number)===Number(e.playerNumber)))){alert('選手名簿を確認してください。');return false}
  let row=10;for(let r=11;r<=155;r++)if(rowUsed(r))row=r;
  const seconds=Math.max(0,Math.floor(e.elapsedSeconds||0)),tm=String(Math.floor(seconds/60)).padStart(2,'0')+String(seconds%60).padStart(2,'0');
  let extra={};
@@ -90,7 +91,7 @@ function addLinked(e){
  if(newPeriod!==lastPeriod){row++;extra['B'+row]='period';extra['E'+row]=newPeriod===1?'前　半':newPeriod===2?'後　半':periods[newPeriod-1]}
  row++;
  const vals={B:short,D:e.type==='timeout'?'タイムアウト':e.type==='penalty'?(e.penaltyLabel||'警告'):e.shotCategory==='PT'?'7m得点':'得点',E:tm};
- if(e.type!=='timeout')vals.C=Number(e.playerNumber);
+ if(e.type!=='timeout')vals.C=otherPenalty?'その他':Number(e.playerNumber);
  for(let [a,v]of Object.entries(extra))applyChange(1,a,v);
  for(let [c,v]of Object.entries(vals))applyChange(1,c+row,v);
  synced[e.id]={row,vals,extra};engine.reset();return true;
