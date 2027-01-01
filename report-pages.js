@@ -25,11 +25,16 @@ function timelineRow(e){
  if(e.type==='goal'){const a={PT:6,'速攻':7,'ロング':8,'カットイン':9,'サイド':10,'ポスト':11};let r=a[cat]||12;return b?44-r:r;}
  const a={ロング:15,カットイン:16,サイド:17,ポスト:18,PT:19,速攻:20};let r=a[cat];return r?(b?43-r:r):(b?32:12);
 }
-function normalizeTimeline(t,s,p){
- const selected=eventsOf(s).filter(e=>period(e)===p),markers={},lines=[];
- cell(t,'D1',clean(s.match));cell(t,'D2',clean(s.venue));cell(t,'R2',teamName(s,'A'));cell(t,'AC2',teamName(s,'B'));cell(t,'X2',sum(selected,e=>goal(e)&&e.playerTeam==='A'));cell(t,'Z2',sum(selected,e=>goal(e)&&e.playerTeam==='B'));cell(t,'Y2','対');cell(t,'A4',teamName(s,'A'));cell(t,'A22',teamName(s,'B'));
+const elapsedOf=e=>Math.max(0,Math.floor(Number(e.elapsedSeconds)||0));
+function normalizeTimeline(t,s,p,windowStart=0){
+ const all=eventsOf(s).filter(e=>period(e)===p),selected=all.filter(e=>{
+  const seconds=elapsedOf(e);
+  return (windowStart===0?seconds>=0:seconds>windowStart)&&seconds<=windowStart+1800;
+ }),markers={},lines=[];
+ for(let i=0;i<=30;i++)cell(t,H.addr(21,4+i),windowStart/60+i);
+ cell(t,'D1',clean(s.match));cell(t,'D2',clean(s.venue));cell(t,'R2',teamName(s,'A'));cell(t,'AC2',teamName(s,'B'));cell(t,'X2',sum(all,e=>goal(e)&&e.playerTeam==='A'));cell(t,'Z2',sum(all,e=>goal(e)&&e.playerTeam==='B'));cell(t,'Y2','対');cell(t,'A4',teamName(s,'A'));cell(t,'A22',teamName(s,'B'));
  for(let e of selected){
-  const r=timelineRow(e),seconds=Math.min(1800,Math.max(0,Number(e.elapsedSeconds)||0));if(!r)continue;
+  const r=timelineRow(e),seconds=elapsedOf(e)-windowStart;if(!r)continue;
   const min=Math.floor(seconds/60),a=H.addr(r,4+min),cat=category(e);
   let label=e.type==='teamTurnover'?'チーム':String(e.playerNumber??'–');
   
@@ -112,11 +117,19 @@ function detail(records){
  for(let e of records){let tr=document.createElement('tr');for(let v of [mmss(e),e.playerTeam,e.playerNumber,e.playerName,e.penaltyLabel||names[e.type]||e.type,e.attack,isTurnover(e)?e.missCategory:category(e),e.shotOrigin?(e.shotOrigin+(e.shotDistance?'（'+e.shotDistance+'）':'')):'',e.shotPosition?(e.shotPosition+(e.shotZone?'（'+e.shotZone+'番）':'')):(e.shotZone||'')]){let td=document.createElement('td');td.textContent=clean(v);tr.append(td)}table.append(tr)}$('details').replaceChildren(table)
 }
 function render(){if(!template)return;const s=read(),t=JSON.parse(JSON.stringify(template)),f=$('filter').value;
- const result=mode==='timeline'?normalizeTimeline(t,s,Number(f)):summarize(t,s,f);
- draw(t,result.markers,result.lines);detail(result.records);$('status').textContent=result.records.length+'件のプレー記録'+(mode==='timeline'?' ｜ 攻撃 A '+result.attacks.A+'回 / B '+result.attacks.B+'回':' ｜ 攻撃 '+result.attacks+'回');$('note').textContent=mode==='summary'?'分析画面から入力したプレーのみ集計。シュート未分類 '+result.unclassified+'件はチーム集計に含みますが、個人の分類別欄には含めません。':'分析画面から入力したプレーを分単位で表示。実線は攻撃回数、破線は罰則など（攻撃回数に含めない）。タイムアウトは公式記録用紙だけに反映します。元の公式記録の仮データは対象外です。';
+ let start=0;
+ if(mode==='timeline'&&$('timeWindow')){
+  const picker=$('timeWindow'),last=Math.max(0,...eventsOf(s).filter(e=>period(e)===Number(f)).map(elapsedOf));
+  const count=Math.max(1,Math.ceil(last/1800));
+  const old=Number(picker.value)||0;
+  picker.replaceChildren();for(let i=0;i<count;i++){const opt=document.createElement('option');opt.value=String(i*1800);opt.textContent=(i*30)+'〜'+((i+1)*30)+'分';picker.append(opt)}
+  start=Math.min(old,(count-1)*1800);picker.value=String(start);$('timeWindowLabel').hidden=count===1;
+ }
+ const result=mode==='timeline'?normalizeTimeline(t,s,Number(f),start):summarize(t,s,f);
+ draw(t,result.markers,result.lines);detail(result.records);$('status').textContent=result.records.length+'件のプレー記録'+(mode==='timeline'?' ｜ 攻撃 A '+result.attacks.A+'回 / B '+result.attacks.B+'回':' ｜ 攻撃 '+result.attacks+'回');$('note').textContent=mode==='summary'?'分析画面から入力したプレーのみ集計。シュート未分類 '+result.unclassified+'件はチーム集計に含みますが、個人の分類別欄には含めません。':'分析画面から入力したプレーを分単位で表示。実線は攻撃回数、破線は罰則など（攻撃回数に含めない）。タイムアウトは公式記録用紙だけに反映します。元の公式記録の仮データは対象外です。'+(mode==='timeline'&&!$('timeWindowLabel')?.hidden?'　30分を超える記録は表示時間で切り替えられます。':'');
  if(mode==='summary'){$('filter').options[0].textContent=teamName(s,'A');$('filter').options[1].textContent=teamName(s,'B');const box=document.createElement('div');box.className='report-extra';const h=document.createElement('h2');h.textContent='補足集計';box.append(h);const table=document.createElement('table');table.className='eventlog';for(const [label,v] of [['チームのターンオーバー',result.teamMisses],['シュート失敗（GKセーブ）',result.ownSaved],['シュートミス',result.ownMiss],['GKセーブ数（相手シュート）',result.saves],['GKセーブ率',result.onTarget?(100*result.saves/result.onTarget).toFixed(1)+'%':'—'],['失格',result.disqualifications]]){const tr=document.createElement('tr');for(const x of [label,v]){const td=document.createElement('td');td.textContent=x;tr.append(td)}table.append(tr)}box.append(table);$('details').replaceChildren(box)}
 }
-$('filter').onchange=render;$('print').onclick=()=>window.print();
+$('filter').onchange=()=>{if($('timeWindow'))$('timeWindow').value='0';render()};if($('timeWindow'))$('timeWindow').onchange=render;$('print').onclick=()=>window.print();
 root.addEventListener('storage',e=>{if(e.key===key)render()});root.addEventListener('focus',render);
 fetch(mode+'-template.json').then(r=>{if(!r.ok)throw Error('テンプレートが見つかりません');return r.json()}).then(t=>{template=t;render()}).catch(e=>{$('error').textContent=e.message;$('status').textContent='読み込みエラー'});
 })(globalThis);
