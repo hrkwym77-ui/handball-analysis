@@ -314,8 +314,19 @@ main > section:has(#realGoal) {
     interactive(rect,name,null,'frame');
     document.getElementById('frameZones').appendChild(rect);
   }
-  post('左ポスト',43,55,18,310);
-  post('右ポスト',539,55,18,310);
+  // 左右のポストもゴールの3段に合わせて分割する。
+  const postCuts = [55, y0 + ch, y0 + 2 * ch, 365];
+  for (const [side,x] of [['左',43],['右',539]]) {
+    for (let i=0;i<3;i++) {
+      post(side+'ポスト（'+['上','中','下'][i]+'段）',x,postCuts[i],18,
+        postCuts[i+1]-postCuts[i]);
+    }
+    for (const y of postCuts.slice(1,-1)) {
+      const line=document.createElementNS(NS,'line');
+      for (const [key,value] of Object.entries({x1:x,x2:x+18,y1:y,y2:y,stroke:'#172033','stroke-width':2,'pointer-events':'none'}))line.setAttribute(key,value);
+      document.getElementById('frameZones').appendChild(line);
+    }
+  }
   // クロスバーもゴール内の列に合わせて3分割。
   const barCuts = [43, x0 + cw, x0 + 2 * cw, 557];
   for (let i=0;i<3;i++) {
