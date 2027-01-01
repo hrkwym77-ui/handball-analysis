@@ -45,10 +45,17 @@ const good=v=>v!=null&&!H.isErr(v)&&v!=='';
 const nval=v=>good(v)&&Number.isFinite(Number(v))?Number(v):0;
 function renderRunningPreview(){
  const target=$w('runningPreview');if(!target||!engine)return;
- const sheet=data.sheets[3],table=make('table');table.className='running-preview-table';
+ const sheet=data.sheets[3],source=data.sheets[1],table=make('table');table.className='running-preview-table';
+ const halves=[[],[]];let half=0;
+ for(let r=10;r<=155;r++){
+ const team=engine.get(source.name,'B'+r);
+ if(team==='period'){const marker=String(engine.get(source.name,'E'+r)||'').replace(/[\s　]/g,'');half=marker==='前半'?0:1;}
+ if(team!==null&&team!==undefined&&team!==''&&team!==0)halves[half].push(r);
+ }
  const covered=new Set(),merges=new Map();
- for(const [ar,ac,br,bc] of sheet.merges){if(ar<9||ar>66||ac<15||bc>31||br>66)continue;merges.set(H.addr(ar,ac),[br-ar+1,bc-ac+1]);for(let r=ar;r<=br;r++)for(let c=ac;c<=bc;c++)if(r!==ar||c!==ac)covered.add(H.addr(r,c));}
- for(let r=9;r<=66;r++){const tr=make('tr');for(let c=15;c<=31;c++){const addr=H.addr(r,c);if(covered.has(addr))continue;const td=make('td');const span=merges.get(addr);if(span){td.rowSpan=span[0];td.colSpan=span[1];}const st=data.styles[sheet.styles[addr]]||{};const v=engine.get(sheet.name,addr);td.textContent=H.format(v,st.fmt);if(st.bg)td.style.background=st.bg;if(st.fg)td.style.color=st.fg;if(st.b)td.style.fontWeight='bold';if(r<=10)td.style.fontWeight='bold';tr.append(td);}table.append(tr);}
+ for(const [ar,ac,br,bc] of sheet.merges){if(ar<9||ar>10||ac<15||bc>31||br>10)continue;merges.set(H.addr(ar,ac),[br-ar+1,bc-ac+1]);for(let r=ar;r<=br;r++)for(let c=ac;c<=bc;c++)if(r!==ar||c!==ac)covered.add(H.addr(r,c));}
+ const title=make('tr');for(const label of ['前半','','後半']){const td=make('td',label);td.colSpan=label?8:1;td.style.fontWeight='bold';title.append(td);}table.append(title);
+ for(let r=9;r<=Math.max(66,10+halves[0].length,10+halves[1].length);r++){const tr=make('tr');for(let c=15;c<=31;c++){const addr=H.addr(r,c);if(covered.has(addr))continue;const td=make('td');const span=merges.get(addr);if(span){td.rowSpan=span[0];td.colSpan=span[1];}const st=data.styles[sheet.styles[addr]]||{};let v=null;if(r<=10)v=engine.get(sheet.name,addr);else if(c!==23){const h=c<23?0:1,sourceRow=halves[h][r-11];if(sourceRow)v=engine.get(source.name,H.addr(sourceRow,9+c-(h?24:15)));}td.textContent=H.format(v,st.fmt);if(st.bg)td.style.background=st.bg;if(st.fg)td.style.color=st.fg;if(st.b||r<=10)td.style.fontWeight='bold';tr.append(td);}table.append(tr);}
  target.replaceChildren(table);
 }
 function refreshAnalysis(){
