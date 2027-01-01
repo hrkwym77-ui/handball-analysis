@@ -141,7 +141,11 @@ main {
 #playerStatsCard .team-stats th:nth-child(2){width:26%}
 #playerStatsCard .team-stats th:nth-child(3){width:22%}
 #playerStatsCard .team-stats th:nth-child(4){width:14%}
-#playerStatsCard .scroll{max-height:none;overflow:visible}
+#playerStatsCard .scroll{max-height:156px;overflow:auto;overscroll-behavior:contain}
+#playerStatsCard .team-stats th{position:sticky;top:0;background:white;z-index:1;height:25px;box-sizing:border-box}
+#playerStatsCard .team-stats td{height:26px;box-sizing:border-box}
+#history{max-height:clamp(320px,55vh,650px);overflow-y:auto}
+@media(min-width:1000px){#history{max-height:clamp(340px,60vh,720px)}}
 </style>
 </head>
 <body>
