@@ -181,6 +181,7 @@ main {
 .video-controls{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
 .video-controls button{flex:1;padding:7px 3px;font-size:11px;white-space:nowrap}
 @media(min-width:1000px){main{max-width:1800px;grid-template-columns:minmax(230px,1fr) minmax(0,1.65fr) minmax(242px,286px);column-gap:12px}#videoColumn{grid-column:1;grid-row:1}#analysisColumn{grid-column:2}#matchSidebar{grid-column:3}}
+#videoStage{position:relative}#videoSketch{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}#videoSketch[hidden],#videoSketchPanel[hidden],#videoTagPanel[hidden]{display:none}#videoTags{max-height:200px;overflow:auto}#videoTags button{font-size:12px;padding:5px}#videoTagNote{width:100%;box-sizing:border-box}.video-jump{font-size:inherit;padding:2px;background:transparent;color:#1769aa}
 </style>
 </head>
 <body>
@@ -189,7 +190,7 @@ main {
 <div class="small" style="color:#dbeafe">試合記録・シュート分析・選手別スタッツ</div>
 <nav style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px"><button id="editRoster" type="button" style="background:white;color:#123b63;padding:8px 14px;border-radius:8px;font-weight:bold">① 選手・試合登録</button><a href="timeline.html" target="_blank" rel="noopener" style="background:white;color:#123b63;padding:8px 14px;border-radius:8px;font-weight:bold;text-decoration:none">⑦ ランニングスコア</a><a href="summary.html" target="_blank" rel="noopener" style="background:white;color:#123b63;padding:8px 14px;border-radius:8px;font-weight:bold;text-decoration:none">⑧ 集計</a></nav></header>
 <main>
-<aside id="videoColumn" aria-label="動画編集"><section class="card"><h2>動画編集</h2><label class="small" for="matchVideoFile">試合動画を読み込む</label><input id="matchVideoFile" type="file" accept="video/*"><video id="matchVideo" controls playsinline preload="metadata"></video><div class="row video-controls"><button type="button" data-video-seek="-10">−10秒</button><button type="button" data-video-seek="-5">−5秒</button><button type="button" id="videoPlay">再生</button><button type="button" data-video-seek="5">＋5秒</button><button type="button" data-video-seek="10">＋10秒</button></div><label class="small">再生速度 <select id="videoRate"><option value="0.25">0.25倍</option><option value="0.5">0.5倍</option><option value="0.75">0.75倍</option><option value="1" selected>1倍</option><option value="1.5">1.5倍</option><option value="2">2倍</option></select></label><p class="small" id="videoStatus" aria-live="polite">動画は端末内で再生します。</p></section></aside>
+<aside id="videoColumn" aria-label="動画編集"><section class="card"><h2>動画編集</h2><label class="small" for="matchVideoFile">試合動画を読み込む</label><input id="matchVideoFile" type="file" accept="video/*"><div id="videoStage"><video id="matchVideo" controls playsinline preload="metadata"></video><canvas id="videoSketch" width="960" height="540" hidden></canvas></div><div class="row video-controls"><button type="button" data-video-seek="-10">−10秒</button><button type="button" data-video-seek="-5">−5秒</button><button type="button" id="videoPlay">再生</button><button type="button" data-video-seek="5">＋5秒</button><button type="button" data-video-seek="10">＋10秒</button></div><label class="small">再生速度 <select id="videoRate"><option value="0.25">0.25倍</option><option value="0.5">0.5倍</option><option value="0.75">0.75倍</option><option value="1" selected>1倍</option><option value="1.5">1.5倍</option><option value="2">2倍</option></select></label><div class="row video-controls"><button type="button" id="tagMode">タグ付け</button><button type="button" id="sketchMode">スケッチ</button></div><div id="videoTagPanel"><div class="row video-controls"><button type="button" data-tag="得点">得点</button><button type="button" data-tag="GK">GK</button><button type="button" data-tag="ミス">ミス</button><button type="button" data-tag="好プレー">好プレー</button></div><input id="videoTagNote" placeholder="メモ（任意）"><div id="videoTags"></div></div><div id="videoSketchPanel" hidden><div class="row video-controls"><select id="sketchTool"><option value="pen">ペン</option><option value="arrow">矢印</option><option value="circle">丸</option></select><input id="sketchColor" type="color" value="#ff3333"><button type="button" id="sketchUndo">戻す</button><button type="button" id="sketchClear">消去</button></div><p class="small">動画を停止して描画します。</p></div><p class="small" id="videoStatus" aria-live="polite">動画は端末内で再生します。</p></section></aside>
 
 
 <div id="analysisColumn">
@@ -545,6 +546,7 @@ function record(type,extra={}){
  const e={period:Number($('reportPeriod').value),attack:$('reportAttack').value,shotCategory:$('reportShot').value||'未分類',missCategory:'',id:Date.now()+Math.random(),type,playerId:teamEvent?null:id,playerName:player.name,playerNumber:player.number,playerTeam:player.team||'A',elapsedSeconds:Math.max(0,matchDuration-state.remaining),time:formatTime(),...extra};
  if(type==='teamTurnover'&&!['押し込み','パッシブ'].includes(e.missCategory))return false;
  if(window.HBLink&&!window.HBLink.add(e))return false;
+ if(window.hbVideoStamp)Object.assign(e,window.hbVideoStamp());
  state.events.push(e);
  if(!teamEvent)player.stats[type]=(player.stats[type]||0)+1;
  if(type==='goal'){if(player.team==='B')state.opp++;else state.our++;}
@@ -589,7 +591,7 @@ function renderHistory(){
  const category=isShot?(e.shotCategory==='PT'?'7m':e.shotCategory||'—'):'—';
  const course=isShot?e.shotPosition||'—':'—';
  const outcome=isShot?result:String(desc).replace(/\s*[→⇒➡]\s*/g,' ／ ');
- return `<tr><td>${esc(period)}</td><td>${esc(time)}</td><td>${esc(player)}</td><td>${esc(origin)}</td><td>${esc(category)}</td><td>${esc(course)}</td><td class="history-result ${isShot?'history-'+e.type:''}">${esc(outcome)}</td></tr>`;
+ return `<tr><td>${esc(period)}</td><td>${Number.isFinite(e.videoSeconds)?`<button type="button" class="video-jump" data-video-time="${e.videoSeconds}" data-video-key="${esc(e.videoKey||'')}">${esc(time)} ▶</button>`:esc(time)}</td><td>${esc(player)}</td><td>${esc(origin)}</td><td>${esc(category)}</td><td>${esc(course)}</td><td class="history-result ${isShot?'history-'+e.type:''}">${esc(outcome)}</td></tr>`;
  }).join(''):'<tr><td colspan="7" class="small">まだ記録がありません。</td></tr>';
 }
 function syncReportChoices(){
@@ -1202,5 +1204,19 @@ document.getElementById('videoRate').onchange=e=>v.playbackRate=Number(e.target.
 v.addEventListener('loadedmetadata',()=>v.playbackRate=Number(document.getElementById('videoRate').value));v.addEventListener('error',()=>{status.textContent='この動画形式はブラウザで再生できない可能性があります。';});
 })();
 </script>
-</body>
+<script>
+(()=>{const $=id=>document.getElementById(id),v=$('matchVideo'),f=$('matchVideoFile'),c=$('videoSketch'),ctx=c.getContext('2d');let key='',tags=[],strokes=[],active=null;
+const stamp=()=>key&&Number.isFinite(v.duration)?{videoSeconds:v.currentTime,videoKey:key}:{};window.hbVideoStamp=stamp;
+function jump(t,k){if(!key||k!==key){$('videoStatus').textContent='対応する試合動画を読み込んでください。';return;}v.pause();v.currentTime=Math.min(v.duration,Math.max(0,t));}
+function render(){const box=$('videoTags');box.replaceChildren();tags.forEach((t,i)=>{const row=document.createElement('div'),b=document.createElement('button'),d=document.createElement('button');b.textContent=Math.floor(t.time/60)+':'+String(Math.floor(t.time%60)).padStart(2,'0')+' '+t.label+(t.note?' '+t.note:'');b.onclick=()=>jump(t.time,key);d.textContent='×';d.onclick=()=>{tags.splice(i,1);save();};row.append(b,d);box.append(row);});}
+function save(){try{localStorage.setItem('hb-video-tags:'+key,JSON.stringify(tags));}catch{}render();}
+f.addEventListener('change',()=>{const file=f.files[0];if(!file)return;key=[file.name,file.size,file.lastModified].join(':');try{tags=JSON.parse(localStorage.getItem('hb-video-tags:'+key)||'[]');}catch{tags=[];}strokes=[];draw();render();});
+document.querySelectorAll('[data-tag]').forEach(b=>b.onclick=()=>{if(!key||!Number.isFinite(v.duration))return;tags.push({time:v.currentTime,label:b.dataset.tag,note:$('videoTagNote').value});$('videoTagNote').value='';save();});
+document.addEventListener('click',e=>{const b=e.target.closest('.video-jump');if(b)jump(Number(b.dataset.videoTime),b.dataset.videoKey);});
+function mode(sketch){$('videoTagPanel').hidden=sketch;$('videoSketchPanel').hidden=!sketch;c.hidden=!sketch;if(sketch)v.pause();} $('tagMode').onclick=()=>mode(false);$('sketchMode').onclick=()=>mode(true);v.addEventListener('play',()=>mode(false));
+function point(e){const r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height];}
+function draw(){ctx.clearRect(0,0,c.width,c.height);for(const s of [...strokes,...(active?[active]:[])]){const p=s.points,a=p[0],b=p[p.length-1];ctx.strokeStyle=s.color;ctx.lineWidth=5;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();if(s.tool==='circle'){ctx.ellipse((a[0]+b[0])/2,(a[1]+b[1])/2,Math.abs(a[0]-b[0])/2,Math.abs(a[1]-b[1])/2,0,0,Math.PI*2);}else{ctx.moveTo(...a);if(s.tool==='pen')p.slice(1).forEach(q=>ctx.lineTo(...q));else{ctx.lineTo(...b);const ang=Math.atan2(b[1]-a[1],b[0]-a[0]);for(const d of [-.5,.5]){ctx.moveTo(...b);ctx.lineTo(b[0]-25*Math.cos(ang+d),b[1]-25*Math.sin(ang+d));}}}ctx.stroke();}}
+c.onpointerdown=e=>{if(!key)return;c.setPointerCapture(e.pointerId);active={tool:$('sketchTool').value,color:$('sketchColor').value,points:[point(e)]};draw();};c.onpointermove=e=>{if(active){active.points.push(point(e));draw();}};c.onpointerup=c.onpointercancel=()=>{if(active){strokes.push(active);active=null;draw();}};$('sketchUndo').onclick=()=>{strokes.pop();draw();};$('sketchClear').onclick=()=>{strokes=[];draw();};v.addEventListener('seeking',()=>{strokes=[];active=null;draw();});
+})();
+</script></body>
 </html>
