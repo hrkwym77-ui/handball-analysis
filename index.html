@@ -265,11 +265,7 @@ main {
 <div>相手チーム</div><div class="score" id="oppScore">0</div>
 </div>
 </div>
-<table style="margin-top:12px;font-size:12px" aria-label="試合期別スコア">
-<thead><tr><th>試合期</th><th style="text-align:center">A</th><th style="text-align:center">B</th></tr></thead>
-<tbody id="periodScoreRows"></tbody>
-<tfoot><tr><th>合計</th><th id="periodTotalA" style="text-align:center"></th><th id="periodTotalB" style="text-align:center"></th></tr></tfoot>
-</table>
+<div id="periodScoreRows" style="margin-top:10px" aria-label="試合期別スコア"></div>
 <p id="periodScoreNote" class="small" hidden>試合期を特定できない得点があります。上の総得点を確認してください。</p>
 </section>
 <section class="card" id="matchHistoryCard">
@@ -559,9 +555,12 @@ function renderPeriodScores(){
    if(e.type==='goal')scores[i][e.playerTeam==='B'?1:0]++;
    if(e.type==='score')scores[i][e.team==='opp'?1:0]+=Number(e.amount)||0;
  }
- $('periodScoreRows').innerHTML=labels.map((label,i)=>'<tr><td>'+label+'</td><td style="text-align:center">'+scores[i][0]+'</td><td style="text-align:center">'+scores[i][1]+'</td></tr>').join('');
+ const current=Number($('reportPeriod').value)||1;
+ $('periodScoreRows').innerHTML=labels.map((label,i)=>{
+   const played=i<current||scores[i].some(n=>n!==0);
+   return '<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:4px;padding:5px 0"><span style="font-size:11px;color:#64748b">'+label+'</span><strong style="font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap">'+(played?scores[i][0]+' − '+scores[i][1]:'−')+'</strong><span></span></div>';
+ }).join('');
  const totals=scores.reduce((a,b)=>[a[0]+b[0],a[1]+b[1]],[0,0]);
- $('periodTotalA').textContent=totals[0];$('periodTotalB').textContent=totals[1];
  $('periodScoreNote').hidden=totals[0]===state.our&&totals[1]===state.opp;
 }
 function render(){
