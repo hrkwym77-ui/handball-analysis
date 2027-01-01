@@ -181,6 +181,24 @@ main {
 #videoColumn h2{margin:0 0 10px;color:#123b63}
 #matchVideoFile{width:100%;font-size:11px;padding:6px;background:#f8fafc}
 #videoStage{position:relative;margin:10px 0 7px;overflow:hidden;border-radius:8px;background:#172331}
+#videoSourceSelect{width:100%;font-size:12px;padding:8px;color:#123b63;margin:0 0 7px;background:#f1f5f9}
+#youtubeSource,#screenSource{font-size:12px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:8px;padding:8px}
+#youtubeSource[hidden],#screenSource[hidden],#fileSource[hidden],#liveControls[hidden],#youtubeStage[hidden],#screenPreview[hidden],#saveLiveRecording[hidden],#matchVideo[hidden]{display:none}
+#youtubeSource input{display:block;width:100%;font-size:12px;padding:8px;margin-bottom:6px}
+#youtubeStage{width:100%;min-height:200px;aspect-ratio:16/9}
+#youtubeStage iframe{display:block;width:100%;height:100%;min-height:200px;border:0}
+#screenPreview{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#172331}
+#videoStage.youtube-mode #videoSketch:not([hidden]){position:relative;display:block;width:100%;height:auto;aspect-ratio:16/9;background:#24384b;border-top:2px solid white}
+#screenSource label{display:flex;align-items:flex-start;gap:6px;margin:5px 0;line-height:1.4}
+#screenSource input[type=checkbox]{flex:none;margin-top:3px}
+#youtubeSource button,#screenSource button,#liveControls button{font-size:11px;padding:8px 5px}
+#screenSource button,#youtubeSource button{width:100%;margin-top:4px}
+#liveControls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:6px 0}
+#liveControls #goLive{background:#b91c1c;color:white}
+#liveIndicator{grid-column:1/-1;font-weight:700;font-size:11px;color:#b91c1c}
+#liveControls #saveLiveRecording{grid-column:1/-1;background:#123b63;color:white}
+#liveControls button:disabled{opacity:.5}
+
 #matchVideo{display:block;width:100%;aspect-ratio:16/9;background:#172331;margin:0}
 #videoSketch{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;border-radius:8px}
 #videoSketch[hidden],#videoSketchPanel[hidden],#videoTagPanel[hidden],#spotControls[hidden],#sketchInkControls[hidden],#tagEditSave[hidden]{display:none}
@@ -295,10 +313,14 @@ main {
 <aside id="videoColumn" aria-label="動画編集">
 <section class="card video-workspace">
   <h2>動画編集</h2>
-  <label class="small" for="matchVideoFile">試合動画を読み込む</label>
-  <input id="matchVideoFile" type="file" accept="video/*">
-  <div id="videoStage"><video id="matchVideo" controls playsinline preload="metadata"></video><canvas id="videoSketch" width="960" height="540" hidden></canvas></div>
+  <label class="small" for="videoSourceSelect">映像の取り込み方法</label>
+  <select id="videoSourceSelect"><option value="file">動画ファイル</option><option value="youtube">YouTubeライブ</option><option value="screen">画面共有・ライブ</option></select>
+  <div id="fileSource"><label class="small" for="matchVideoFile">試合動画を読み込む</label><input id="matchVideoFile" type="file" accept="video/*"></div>
+  <div id="youtubeSource" hidden><input id="youtubeURL" type="url" placeholder="YouTubeライブのURL" aria-label="YouTubeライブのURL"><button type="button" class="primary" id="loadYoutube">ライブを開く</button><p class="small">公式プレーヤー。巻き戻しは配信側の設定によります。スケッチは映像とは別の描画欄です。</p></div>
+  <div id="screenSource" hidden><p class="small">配信を開いた別のタブ・ウィンドウを選んでください。共有・録画する許可を持つ映像のみ取り込み、録画制限のある配信は取り込まないでください。録画は端末メモリに保持します。</p><label><input id="liveRecordEnabled" type="checkbox"> 端末内で録画して巻き戻しを有効にする</label><label><input id="liveAudioEnabled" type="checkbox"> 共有元の音声も取り込む</label><button type="button" class="primary" id="startScreenShare">共有する画面を選ぶ</button><button type="button" id="stopScreenShare">画面共有を終了</button></div>
+  <div id="videoStage"><video id="matchVideo" controls playsinline preload="metadata"></video><div id="youtubeStage" hidden><div id="youtubePlayer"></div></div><video id="screenPreview" playsinline muted hidden></video><canvas id="videoSketch" width="960" height="540" hidden></canvas></div>
   <div id="videoPlayback"><button type="button" data-video-seek="-10">−10秒</button><button type="button" data-video-seek="-5">−5秒</button><button type="button" id="videoPlay">再生</button><button type="button" data-video-seek="5">＋5秒</button><button type="button" data-video-seek="10">＋10秒</button></div>
+  <div id="liveControls" hidden><span id="liveIndicator" aria-live="polite">ライブ</span><button type="button" id="liveBack30">−30秒</button><button type="button" id="goLive">● 最新位置</button><button type="button" id="saveLiveRecording" hidden>録画を保存して動画分析へ</button></div>
   <label id="videoRateRow">再生速度 <select id="videoRate"><option value="0.25">0.25倍</option><option value="0.5">0.5倍</option><option value="0.75">0.75倍</option><option value="1" selected>1倍</option><option value="1.5">1.5倍</option><option value="2">2倍</option></select></label>
   <div id="videoModeTabs" role="group" aria-label="動画編集モード"><button type="button" id="tagMode" aria-controls="videoTagPanel" aria-pressed="true">タグ付け</button><button type="button" id="sketchMode" aria-controls="videoSketchPanel" aria-pressed="false">スケッチ</button></div>
   <div id="videoTagPanel" class="video-panel">
@@ -1353,26 +1375,200 @@ render();
 
 <script src="workbook-editor.js?v=header-nav3"></script>
 <script>
-(()=>{const v=document.getElementById('matchVideo'),file=document.getElementById('matchVideoFile'),status=document.getElementById('videoStatus'),play=document.getElementById('videoPlay');let url=null;
-file.addEventListener('change',()=>{const f=file.files[0];if(!f)return;v.pause();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);v.src=url;v.load();status.textContent=f.name;});
-play.onclick=()=>{if(!url){status.textContent='先に試合動画を選択してください。';return;}if(v.paused)v.play().catch(()=>{status.textContent='動画を再生できません。';});else v.pause();};
-v.addEventListener('play',()=>play.textContent='停止');v.addEventListener('pause',()=>play.textContent='再生');v.addEventListener('ended',()=>play.textContent='再生');
-document.querySelectorAll('[data-video-seek]').forEach(b=>b.onclick=()=>{if(Number.isFinite(v.duration))v.currentTime=Math.max(0,Math.min(v.duration,v.currentTime+Number(b.dataset.videoSeek)));});
-document.getElementById('videoRate').onchange=e=>v.playbackRate=Number(e.target.value);
-v.addEventListener('loadedmetadata',()=>v.playbackRate=Number(document.getElementById('videoRate').value));v.addEventListener('error',()=>{status.textContent='この動画形式はブラウザで再生できない可能性があります。';});
+(()=> {
+ const $=id=>document.getElementById(id),native=$('matchVideo'),capture=$('screenPreview'),fileInput=$('matchVideoFile'),status=$('videoStatus'),events=new EventTarget();
+ let kind='file',source=null,objectURL=null,yt=null,ytReady=false,ytLoading=null,ytTimer=0,ytSeek=null,ytLastState=-1,screenStream=null,screenStarted=0,screenFrozen=null,replay=false,replayURL=null,replayDuration=0,recorder=null,chunks=[],recordMime='',screenSession=0,recordFinished=null,recordDuration=0,recordBytes=0,transition=0,fileDurationHint=0,pendingReplay=null;
+ const notify=(name,detail)=>events.dispatchEvent(new CustomEvent(name,{detail}));
+ const say=message=>{status.textContent=message;};
+ const elapsed=()=>Math.max(0,(performance.now()-screenStarted)/1000);
+ const ytCall=(method,...args)=>ytReady&&yt&&typeof yt[method]==='function'?yt[method](...args):undefined;
+ const media={
+  addEventListener:(...args)=>events.addEventListener(...args),
+  get duration(){if(kind==='youtube'){const d=Number(ytCall('getDuration'));return d>0?d:NaN;}if(kind==='screen')return screenStream?Math.max(elapsed(),.001):recordDuration>0?recordDuration:screenFrozen??NaN;return Number.isFinite(native.duration)?native.duration:fileDurationHint||native.duration;},
+  get currentTime(){if(kind==='youtube')return ytSeek?ytSeek.target:(Number(ytCall('getCurrentTime'))||0);if(kind==='screen')return replay?native.currentTime:(screenFrozen??elapsed());return native.currentTime;},
+  set currentTime(value){seek(value);},
+  get paused(){if(kind==='youtube')return ytLastState!==1;if(kind==='screen')return replay?native.paused:screenFrozen!==null||!screenStream;return native.paused;},
+  get seeking(){if(kind==='youtube')return !!ytSeek;if(kind==='screen')return !!pendingReplay||replay&&native.seeking;return native.seeking;},
+  get requestVideoFrameCallback(){return (kind==='file'||replay)&&native.requestVideoFrameCallback?native.requestVideoFrameCallback.bind(native):undefined;},
+  get cancelVideoFrameCallback(){return native.cancelVideoFrameCallback?.bind(native);},
+  set controls(value){native.controls=value;},
+  get playbackRate(){return kind==='youtube'?(Number(ytCall('getPlaybackRate'))||1):kind==='screen'&&!replay?1:native.playbackRate;},
+  set playbackRate(value){if(kind==='youtube')ytCall('setPlaybackRate',value);else if(kind!=='screen'||replay)native.playbackRate=value;},
+  play(){if(pendingReplay)return pendingReplay.then(()=>replay?native.play():media.play());if(kind==='youtube'){if(!ytReady)return Promise.reject(new Error('not ready'));ytCall('playVideo');return Promise.resolve();}if(kind==='screen'&&!replay){if(!screenStream)return Promise.reject(new Error('not ready'));screenFrozen=null;return capture.play().then(()=>notify('play'));}return native.play();},
+  pause(){if(kind==='youtube'){ytCall('pauseVideo');return;}if(kind==='screen'&&!replay){if(screenStream&&screenFrozen===null){screenFrozen=elapsed();capture.pause();notify('pause');}return;}native.pause();}
+ };
+ // Native media events are forwarded only when the native element is the active source.
+ for(const name of ['play','pause','ended','timeupdate','loadedmetadata','seeking','seeked','error'])native.addEventListener(name,()=>{if(kind==='file'||kind==='screen'&&replay)notify(name);});
+ function setSource(next,previousKey=null){source=next;notify('sourcechange',{source:next,previousKey});}
+ function updateUI(){
+  $('fileSource').hidden=kind!=='file';$('youtubeSource').hidden=kind!=='youtube';$('screenSource').hidden=kind!=='screen';
+  native.hidden=kind==='youtube'||kind==='screen'&&!replay;capture.hidden=kind!=='screen'||replay;$('youtubeStage').hidden=kind!=='youtube';
+  $('videoStage').classList.toggle('youtube-mode',kind==='youtube');$('liveControls').hidden=kind==='file';$('saveLiveRecording').hidden=kind!=='screen'||!recorder;
+  $('liveBack30').disabled=kind==='screen'&&!recorder&&!replay;for(const b of document.querySelectorAll('[data-video-seek]'))b.disabled=kind==='screen'&&!recorder&&!replay;$('goLive').disabled=kind==='screen'&&!screenStream;
+  $('liveIndicator').textContent=kind==='screen'?(replay?'録画を巻き戻し中':screenStream?(screenFrozen!==null?'一時停止中':'● ライブ取り込み中'):'画面未接続'):'YouTubeライブ／動画';
+  $('videoPlay').textContent=media.paused?'再生':'停止';$('exportMediaBundle').textContent=kind==='file'?'Excel＋動画・画像（ZIP）':'Excel＋スケッチ画像（ZIP）';
+ }
+ function clearNative(){native.pause();native.removeAttribute('src');native.load();if(objectURL){URL.revokeObjectURL(objectURL);objectURL=null;}if(replayURL){URL.revokeObjectURL(replayURL);replayURL=null;}}
+ function destroyYT(){if(yt){try{yt.destroy();}catch{}yt=null;}ytReady=false;ytSeek=null;ytLastState=-1;clearInterval(ytTimer);ytTimer=0;const host=$('youtubeStage');host.replaceChildren();const node=document.createElement('div');node.id='youtubePlayer';host.append(node);}
+ function stopScreenTracks(){if(screenStream){screenStream.getTracks().forEach(track=>track.stop());screenStream=null;}capture.pause();capture.srcObject=null;}
+ function hasRecording(){return !!recorder&&recorder.state!=='inactive';}
+ async function finalizeRecorder(){
+  if(recorder&&recorder.state!=='inactive'){recordDuration=elapsed();try{recorder.stop();}catch{}}
+  if(recordFinished)await recordFinished;return new Blob(chunks,{type:recordMime||'video/webm'});
+ }
+ function discardRecording(){recorder=null;chunks=[];recordFinished=null;recordMime='';recordDuration=0;recordBytes=0;}
+ async function leaveScreen(ask=true){
+  if((hasRecording()||chunks.length)&&ask&&!confirm('未保存のライブ録画があります。録画を破棄して切り替えますか？'))return false;
+  await finalizeRecorder();stopScreenTracks();discardRecording();replay=false;screenFrozen=null;return true;
+ }
+ async function changeKind(next){
+  if(next===kind)return true;
+  if(kind==='screen'&&!await leaveScreen()){$('videoSourceSelect').value=kind;return false;}
+  transition++;destroyYT();clearNative();kind=next;fileDurationHint=0;setSource(null);updateUI();
+  say(next==='file'?'試合動画を選択してください。':next==='youtube'?'YouTubeのライブURLを入力してください。':'共有する画面を選択してください。');return true;
+ }
+ function loadFile(file,hint=0,previousKey=null){
+  clearNative();kind='file';$('videoSourceSelect').value='file';fileDurationHint=hint;
+  let fileKey=[file.name,file.size,file.lastModified].join(':');
+  try{const alias='hb-live-file-key:'+file.name+':'+file.size;if(previousKey)localStorage.setItem(alias,JSON.stringify({key:fileKey,duration:hint}));else{const saved=JSON.parse(localStorage.getItem(alias));if(saved&&typeof saved.key==='string'){fileKey=saved.key;fileDurationHint=Number(saved.duration)||hint;}}}catch{}
+  const next={kind:'file',key:fileKey,name:file.name,file};
+  objectURL=URL.createObjectURL(file);native.src=objectURL;native.load();setSource(next,previousKey);updateUI();say(file.name);
+ }
+ $('videoSourceSelect').addEventListener('change',()=>changeKind($('videoSourceSelect').value));
+ fileInput.addEventListener('change',async()=>{const file=fileInput.files[0];if(!file)return;if(kind!=='file'&&!await changeKind('file'))return;loadFile(file);});
+ function youtubeId(value){
+  const t=value.trim();if(/^[A-Za-z0-9_-]{11}$/.test(t))return t;
+  try{const u=new URL(t),host=u.hostname.toLowerCase();if(!['www.youtube.com','youtube.com','m.youtube.com','youtu.be','www.youtu.be'].includes(host))return null;
+   const id=host.endsWith('youtu.be')?u.pathname.split('/')[1]:u.searchParams.get('v')||(/^\/(?:live|embed|shorts)\/([^/]+)/.exec(u.pathname)||[])[1];return /^[A-Za-z0-9_-]{11}$/.test(id||'')?id:null;
+  }catch{return null;}
+ }
+ function loadYTAPI(){
+  if(window.YT&&typeof window.YT.Player==='function')return Promise.resolve();
+  if(ytLoading)return ytLoading;
+  ytLoading=new Promise((resolve,reject)=>{
+   const old=window.onYouTubeIframeAPIReady;let timeout=setTimeout(()=>{ytLoading=null;reject(new Error('YouTube APIを読み込めません'));},15000);
+   window.onYouTubeIframeAPIReady=()=>{clearTimeout(timeout);if(typeof old==='function')old();resolve();};
+   const script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';script.onerror=()=>{clearTimeout(timeout);ytLoading=null;reject(new Error('YouTube APIを読み込めません'));};document.head.append(script);
+  });return ytLoading;
+ }
+ $('loadYoutube').onclick=async()=>{
+  const id=youtubeId($('youtubeURL').value);if(!id){say('有効なYouTube動画・ライブURLを入力してください。');return;}
+  if(kind!=='youtube'&&!await changeKind('youtube'))return;const ticket=++transition;destroyYT();setSource(null);say('YouTubeプレーヤーを読み込み中…');
+  try{await loadYTAPI();if(ticket!==transition||kind!=='youtube')return;
+   yt=new window.YT.Player('youtubePlayer',{width:'100%',height:'100%',videoId:id,playerVars:{playsinline:1,controls:1,origin:location.origin},events:{
+    onReady:()=>{if(ticket!==transition)return;ytReady=true;setSource({kind:'youtube',key:'youtube:'+id,name:'YouTube '+id,id});say('公式プレーヤーで再生してください。');ytTimer=setInterval(pollYT,200);notify('loadedmetadata');updateUI();},
+    onStateChange:e=>{if(ticket!==transition)return;ytLastState=e.data;notify(e.data===1?'play':e.data===0?'ended':'pause');updateUI();},
+    onError:e=>{if(ticket===transition){say('この配信は埋め込み再生できない場合があります（'+e.data+'）。YouTubeでご確認ください。');}}
+   }});
+  }catch(error){say(error.message||'YouTubeを開けませんでした。');}
+ };
+ function pollYT(){
+  if(!ytReady)return;
+  if(ytSeek){const actual=Number(ytCall('getCurrentTime'))||0;if(Math.abs(actual-ytSeek.target)<1||performance.now()-ytSeek.at>5000){if(Math.abs(actual-ytSeek.target)>3)say('この配信では指定位置に移動できない場合があります。');ytSeek=null;notify('seeked');}}
+  notify('timeupdate');
+ }
+ function screenMime(stream){
+  if(typeof MediaRecorder==='undefined')return '';
+  const formats=stream.getAudioTracks().length?['video/webm;codecs=vp8,opus','video/webm','video/mp4']:['video/webm;codecs=vp8','video/webm','video/mp4'];
+  return formats.find(m=>MediaRecorder.isTypeSupported?.(m))||'';
+ }
+ function startRecorder(stream){
+  if(typeof MediaRecorder==='undefined'){say('このブラウザは録画未対応です。ライブ表示のみ利用できます。');return;}
+  try{
+   chunks=[];recordBytes=0;const mime=screenMime(stream);recorder=new MediaRecorder(stream,{...(mime?{mimeType:mime}:{}),videoBitsPerSecond:1500000,audioBitsPerSecond:96000});recordMime=recorder.mimeType||mime||'video/webm';
+   recordFinished=new Promise(resolve=>{recorder.addEventListener('stop',resolve,{once:true});recorder.addEventListener('error',resolve,{once:true});});
+   recorder.addEventListener('dataavailable',e=>{if(e.data.size){chunks.push(e.data);recordBytes+=e.data.size;}if(recordBytes>=800*1024*1024&&recorder?.state==='recording'){recordDuration=elapsed();recorder.stop();say('録画が約800MBに達したため停止しました。録画を保存してください。');}});recorder.addEventListener('error',()=>say('録画エラー。保存可能な範囲のみ出力してください。'));
+   recorder.start(1000);
+  }catch{discardRecording();say('このブラウザでは画面を録画できません。');}
+ }
+ $('startScreenShare').onclick=async()=>{
+  if(kind!=='screen'&&!await changeKind('screen'))return;
+  if(screenStream||recorder){say('先に画面共有を終了するか録画を保存してください。');return;}
+  if(!navigator.mediaDevices?.getDisplayMedia){say('この端末はブラウザの画面共有に未対応です。PCなどで利用してください。');return;}
+  const ticket=++transition;
+  try{
+   const stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:$('liveAudioEnabled').checked});
+   if(ticket!==transition||kind!=='screen'){stream.getTracks().forEach(t=>t.stop());return;}
+   screenStream=stream;screenStarted=performance.now();screenFrozen=null;replay=false;screenSession++;capture.srcObject=stream;
+   const sessionKey='screen:'+Date.now()+':'+screenSession;setSource({kind:'screen',key:sessionKey,name:'ライブ画面 '+new Date().toLocaleString()});
+   if($('liveRecordEnabled').checked)startRecorder(stream);
+   stream.getVideoTracks()[0]?.addEventListener('ended',async()=>{if(screenStream!==stream)return;await endScreen();});
+   await capture.play();notify('loadedmetadata');notify('play');updateUI();say(recorder?'ライブ録画中。端末内のデータを保存してから終了してください。':'ライブ画面を共有中。録画なし。');
+  }catch(error){if(ticket===transition)say('画面共有を開始できませんでした。');}
+ };
+ async function endScreen(){
+  if(!screenStream)return;const last=elapsed();await finalizeRecorder();stopScreenTracks();screenFrozen=last;notify('pause');updateUI();say(recorder?'共有を終了しました。「録画を保存して動画分析へ」で保存できます。':'画面共有を終了しました。');
+ }
+ $('stopScreenShare').onclick=()=>{transition++;endScreen();};
+ async function snapshotRecording(){
+  if(!recorder)return null;
+  if(recorder.state==='recording'){
+   await new Promise(resolve=>{let timer=setTimeout(resolve,1500);recorder.addEventListener('dataavailable',()=>{clearTimeout(timer);resolve();},{once:true});try{recorder.requestData();}catch{clearTimeout(timer);resolve();}});
+  }else if(recordFinished)await recordFinished;
+  return new Blob(chunks,{type:recordMime||'video/webm'});
+ }
+ function nativeSeek(value){
+  const d=Number(media.duration);if(!Number.isFinite(d))return;
+  try{native.currentTime=Math.max(0,Math.min(d,value));}catch{say('この動画は指定位置へ移動できません。');}
+ }
+ async function replayAt(value){
+  if(!recorder){say('巻き戻しには画面共有前に録画を有効にしてください。');return;}
+  const wasPaused=media.paused,ticket=++transition,blob=await snapshotRecording();if(ticket!==transition||kind!=='screen')return;
+  if(!blob||!blob.size){say('まだ巻き戻せる映像がありません。');return;}
+  replayDuration=hasRecording()?elapsed():recordDuration;replay=true;capture.pause();native.pause();
+  if(replayURL)URL.revokeObjectURL(replayURL);replayURL=URL.createObjectURL(blob);native.src=replayURL;native.load();updateUI();
+  const target=Math.max(0,Math.min(replayDuration-.1,value));
+  try{
+   if(native.readyState<1)await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('再生準備に失敗')),5000);native.addEventListener('loadedmetadata',()=>{clearTimeout(timer);resolve();},{once:true});native.addEventListener('error',()=>{clearTimeout(timer);reject(new Error('再生準備に失敗'));},{once:true});});
+   if(ticket!==transition||kind!=='screen'||!replay)return;
+   nativeSeek(target);if(!wasPaused)await native.play();
+   setTimeout(()=>{if(ticket===transition&&kind==='screen'&&replay&&Math.abs(native.currentTime-target)>4&&native.currentTime<target-4){say('このブラウザでは録画中の巻き戻しが制限されます。保存した録画で分析してください。');if(screenStream)goLive();}},1500);
+   say('録画の巻き戻し中。最新映像へ戻るには「最新位置」を押してください。');notify('loadedmetadata');
+  }catch{if(ticket===transition){say('このブラウザでは録画中の巻き戻しに対応していません。録画を保存後に分析してください。');if(screenStream)goLive();}}
+ }
+ function seek(value){
+  if(!Number.isFinite(value))return;
+  if(kind==='youtube'){const d=media.duration;if(!Number.isFinite(d))return;const target=Math.max(0,Math.min(d,value));ytSeek={target,at:performance.now()};notify('seeking');ytCall('seekTo',target,true);return;}
+  if(kind==='screen'){if(replay&&value<=replayDuration){nativeSeek(value);return;}const task=replayAt(value);pendingReplay=task;task.finally(()=>{if(pendingReplay===task){pendingReplay=null;notify('seeked');}});return;}
+  nativeSeek(value);
+ }
+ function goLive(){
+  if(kind==='youtube'){const d=media.duration;if(Number.isFinite(d)){seek(Math.max(0,d-1));media.play().catch(()=>{});}return;}
+  if(kind!=='screen'||!screenStream)return;
+  transition++;pendingReplay=null;replay=false;native.pause();if(replayURL){URL.revokeObjectURL(replayURL);replayURL=null;}native.removeAttribute('src');native.load();screenFrozen=null;capture.play().catch(()=>{});updateUI();notify('play');notify('timeupdate');say('最新のライブ映像を表示しています。');
+ }
+ $('goLive').onclick=goLive;
+ $('liveBack30').onclick=()=>seek(media.currentTime-30);
+ $('saveLiveRecording').onclick=async()=>{
+  if(kind!=='screen'||!recorder)return;
+  const button=$('saveLiveRecording');button.disabled=true;
+  try{const prior=source?.key,blob=await finalizeRecorder();stopScreenTracks();if(!blob.size){say('録画データがありません。');return;}
+   const extension=blob.type.includes('mp4')?'mp4':'webm',name='live-'+new Date().toISOString().replace(/[:.]/g,'-')+'.'+extension;
+   const file=new File([blob],name,{type:blob.type,lastModified:Date.now()}),url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+   const duration=recordDuration||elapsed();discardRecording();replay=false;screenFrozen=null;loadFile(file,duration,prior);say('録画を保存し、同じタグ・スケッチを引き継いで動画分析に切り替えました。');
+  }catch{say('録画の保存に失敗しました。');}finally{button.disabled=false;}
+ };
+ $('videoPlay').onclick=()=>{if(!source){say('先に映像を読み込んでください。');return;}if(media.paused)media.play().catch(()=>say('映像を再生できませんでした。'));else media.pause();};
+ for(const button of document.querySelectorAll('[data-video-seek]'))button.onclick=()=>{if(source)seek(media.currentTime+Number(button.dataset.videoSeek));};
+ $('videoRate').onchange=e=>{media.playbackRate=Number(e.target.value);};
+ events.addEventListener('error',()=>say('この動画形式を再生できません。別の形式をお試しください。'));
+ for(const event of ['play','pause','ended','loadedmetadata'])events.addEventListener(event,updateUI);
+ setInterval(()=>{if(kind==='screen'&&(screenStream||replay)){notify('timeupdate');updateUI();}},200);
+ window.hbVideoController={media,get source(){return source;},get kind(){return kind;},get canSeek(){return kind!=='screen'||!!recorder||replay;}};
+ updateUI();
 })();
 </script>
 <script>
-(()=>{const $=id=>document.getElementById(id),v=$('matchVideo'),f=$('matchVideoFile'),c=$('videoSketch'),ctx=c.getContext('2d');let key='',tags=[],strokes=[],active=null,undoStack=[],savedSketches=[],pendingSketch=null;
+(()=>{const $=id=>document.getElementById(id),controller=window.hbVideoController,v=controller?controller.media:$('matchVideo'),f=$('matchVideoFile'),c=$('videoSketch'),ctx=c.getContext('2d');let key='',tags=[],strokes=[],active=null,undoStack=[],savedSketches=[],pendingSketch=null;
 let sketchOpen=false,rangeStart=null,rangeEnd=null,draftTime=null,editingItem=null,frameLoop=0,lastPreviewSignature='';
-let tagStart=null,tagEnd=null,editingTag=null,activeClip=null,tagColorFilter='';
+let tagStart=null,tagEnd=null,editingTag=null,activeClip=null,tagColorFilter='',currentSource=null;
 const stamp=()=>key&&Number.isFinite(v.duration)?{videoSeconds:v.currentTime,videoKey:key}:{};window.hbVideoStamp=stamp;
 function jump(t,k){pendingSketch=null;activeClip=null;if(!key||k!==key){$('videoStatus').textContent='対応する試合動画を読み込んでください。';return;}v.pause();v.currentTime=Math.min(v.duration,Math.max(0,t));}
 function timedTag(t){return Number.isFinite(t.start)&&Number.isFinite(t.end)&&t.end>t.start;}
 function tagRangeMessage(message){$('tagRangeStatus').textContent=message;}
 function renderTagRange(){
   const ready=!!key&&Number.isFinite(v.duration)&&v.duration>0,seek=$('tagSeek');
-  seek.disabled=!ready;seek.max=ready?v.duration:0;seek.value=ready?(Number(v.currentTime)||0):0;
+  seek.disabled=!ready||(controller?.kind==='screen'&&!controller.canSeek);seek.max=ready?v.duration:0;seek.value=ready?(Number(v.currentTime)||0):0;
   $('tagCurrentTime').textContent=formatSketchTime(Number(v.currentTime)||0);
   $('tagStartTime').textContent='開始：'+(tagStart===null?'未設定':formatSketchTime(tagStart));
   $('tagEndTime').textContent='終了：'+(tagEnd===null?'未設定':formatSketchTime(tagEnd));
@@ -1426,7 +1622,7 @@ function persistTags(next,message){
   tags=next;render();tagRangeMessage(message);return true;
 }
 function playTagClip(t){
-  if(!tagReady())return;
+  if(!tagReady())return;if(controller?.kind==='screen'&&!controller.canSeek){tagRangeMessage('録画していないライブ映像は巻き戻せません。時間情報は保存されています。');return;}
   const start=Math.max(0,t.start),end=Math.min(v.duration,t.end);
   if(end<=start){tagRangeMessage('この区間は動画の再生範囲外です。');return;}
   v.pause();pendingSketch=null;activeClip={start,end,key};v.currentTime=start;
@@ -1441,9 +1637,22 @@ function checkClipEnd(){
     tagRangeMessage('区間再生が終了しました。');
   }
 }
-f.addEventListener('change',()=>{const file=f.files[0];if(!file)return;key=[file.name,file.size,file.lastModified].join(':');try{const stored=JSON.parse(localStorage.getItem('hb-video-tags:'+key)||'[]');tags=Array.isArray(stored)?stored:[];}catch{tags=[];}activeClip=null;tagColorFilter='';clearTagRange();$('videoTagNote').value='';tagRangeMessage('');strokes=[];active=null;undoStack=[];pendingSketch=null;rangeStart=null;rangeEnd=null;draftTime=null;editingItem=null;
-try{const saved=JSON.parse(localStorage.getItem('hb-video-sketches:'+key)||'[]');savedSketches=Array.isArray(saved)?saved:[];}catch{savedSketches=[];}
-draw();render();renderSavedSketches();renderRange();sketchMessage('');});
+function switchAnalysisSource(next,previousKey=null){
+  stopFrameLoop();
+  const transfer=previousKey&&previousKey===key?{tags:JSON.parse(JSON.stringify(tags)),sketches:JSON.parse(JSON.stringify(savedSketches))}:null;
+  let transferFailed=false;
+  currentSource=next;key=next?.key||'';
+  if(key&&previousKey&&previousKey!==key){
+    for(const prefix of ['hb-video-tags:','hb-video-sketches:'])try{const old=localStorage.getItem(prefix+previousKey);if(old!==null)localStorage.setItem(prefix+key,old);}catch{transferFailed=true;}
+  }
+  try{const stored=key?JSON.parse(localStorage.getItem('hb-video-tags:'+key)||'[]'):[];tags=Array.isArray(stored)?stored:[];}catch{tags=[];}
+  activeClip=null;tagColorFilter='';clearTagRange();$('videoTagNote').value='';tagRangeMessage('');strokes=[];active=null;undoStack=[];pendingSketch=null;rangeStart=null;rangeEnd=null;draftTime=null;editingItem=null;
+  try{const saved=key?JSON.parse(localStorage.getItem('hb-video-sketches:'+key)||'[]'):[];savedSketches=Array.isArray(saved)?saved:[];}catch{savedSketches=[];}
+  if(transferFailed&&transfer){tags=transfer.tags;savedSketches=transfer.sketches;}
+  draw();render();renderSavedSketches();renderRange();sketchMessage(transferFailed?'端末の保存容量不足により引き継ぎの保存に失敗しました。再読み込み前にExcel・ZIPへ出力してください。':'');
+}
+if(controller)v.addEventListener('sourcechange',e=>switchAnalysisSource(e.detail.source,e.detail.previousKey));
+else f.addEventListener('change',()=>{const file=f.files[0];if(file)switchAnalysisSource({kind:'file',key:[file.name,file.size,file.lastModified].join(':'),name:file.name,file});});
 const tagSettingsKey='hb-video-tag-settings-v2',legacyTagSettingsKey='hb-video-tag-types-v1';
 const defaultTagTypes=['得点','GK','ミス','好プレー'];
 const defaultTagColors=new Map([['得点','#16803d'],['GK','#2563eb'],['ミス','#c63d38'],['好プレー','#d49b16']]);
@@ -1543,7 +1752,7 @@ function stopFrameLoop(){if(frameLoop&&typeof v.cancelVideoFrameCallback==='func
 function startFrameLoop(){
   stopFrameLoop();
   if(typeof v.requestVideoFrameCallback!=='function')return;
-  const tick=()=>{frameLoop=0;if(v.paused)return;checkClipEnd();syncPlayback();if(!v.paused)frameLoop=v.requestVideoFrameCallback(tick);};
+  const tick=()=>{frameLoop=0;if(v.paused)return;checkClipEnd();syncPlayback();if(!v.paused&&typeof v.requestVideoFrameCallback==='function')frameLoop=v.requestVideoFrameCallback(tick);};
   frameLoop=v.requestVideoFrameCallback(tick);
 }
 v.addEventListener('play',()=>{if(active&&active.tool==='eraser')strokes=active.before;active=null;pendingSketch=null;draw();startFrameLoop();});
@@ -1706,7 +1915,7 @@ $('sketchSeek').addEventListener('input',()=>{if(key&&Number.isFinite(v.duration
 function renderRange(){
   renderTagRange();
   const seek=$('sketchSeek'),ready=!!key&&Number.isFinite(v.duration)&&v.duration>0;
-  seek.disabled=!ready;seek.max=ready?v.duration:0;seek.value=ready?(Number(v.currentTime)||0):0;
+  seek.disabled=!ready||(controller?.kind==='screen'&&!controller.canSeek);seek.max=ready?v.duration:0;seek.value=ready?(Number(v.currentTime)||0):0;
   $('sketchCurrentTime').textContent=formatSketchTime(Number(v.currentTime)||0);
   $('sketchStartTime').textContent='開始：'+(rangeStart===null?'未設定':formatSketchTime(rangeStart));
   $('sketchEndTime').textContent='終了：'+(rangeEnd===null?'未設定':formatSketchTime(rangeEnd));
@@ -1758,7 +1967,7 @@ function applySavedSketch(item){
   mode(true);renderRange();draw();sketchMessage('保存したスケッチを表示しています。');
 }
 function restoreSketch(item){
-  activeClip=null;
+  activeClip=null;if(controller?.kind==='screen'&&!controller.canSeek){sketchMessage('録画していないライブ映像は巻き戻せません。');return;}
   if(!key||!Number.isFinite(v.duration)){sketchMessage('動画の読み込み完了後に開いてください。');return;}
   v.pause();mode(true);
   const target=Math.max(0,Math.min(v.duration,Number.isFinite(item.start)?item.start:item.time));
@@ -1766,25 +1975,31 @@ function restoreSketch(item){
   pendingSketch={item,target,key};v.currentTime=target;
 }
 v.addEventListener('seeking',()=>{
-  if(activeClip&&(v.currentTime<activeClip.start-.1||v.currentTime>=activeClip.end))activeClip=null;
-  if(pendingSketch&&Math.abs(v.currentTime-pendingSketch.target)>.1)pendingSketch=null;
+  if(activeClip&&(v.currentTime<activeClip.start-(currentSource?.kind==='youtube'?2:.1)||v.currentTime>=activeClip.end))activeClip=null;
+  if(pendingSketch&&Math.abs(v.currentTime-pendingSketch.target)>(currentSource?.kind==='youtube'?2:.1))pendingSketch=null;
   if(active&&active.tool==='eraser')strokes=active.before;active=null;renderRange();draw();
 });
 v.addEventListener('seeked',()=>{
-  if(pendingSketch&&pendingSketch.key===key&&Math.abs(v.currentTime-pendingSketch.target)<.1)applySavedSketch(pendingSketch.item);
+  if(pendingSketch&&pendingSketch.key===key&&Math.abs(v.currentTime-pendingSketch.target)<(currentSource?.kind==='youtube'?2:.1))applySavedSketch(pendingSketch.item);
   else{pendingSketch=null;renderRange();draw();}
 });
 
 /* Local analysis exports: relative workbook links only point at files actually in the ZIP. */
 function exportMessage(message){$('analysisExportStatus').textContent=message;}
 function exportReady(){
-  if(!key||!f.files[0]){exportMessage('先に対象の試合動画を読み込んでください。');return false;}
+  if(!key||!currentSource){exportMessage('先に対象の試合動画・ライブ映像を読み込んでください。');return false;}
   if(!tags.length&&!savedSketches.length){exportMessage('保存済みのタグ・スケッチがありません。');return false;}
   if(typeof XLSX==='undefined'||!XLSX.utils){exportMessage('Excel出力を準備できません。通信環境を確認してページを再読み込みしてください。');return false;}
   return true;
 }
 function snapshotAnalysis(){
-  return {file:f.files[0],videoName:f.files[0].name,tags:tags.map((t,i)=>({...t,number:i+1,color:getTagColor(t.label)})),sketches:JSON.parse(JSON.stringify(savedSketches)).map((t,i)=>({...t,number:i+1}))};
+  const src=currentSource,items=tags.map((t,i)=>{
+    const item={...t,number:i+1,color:getTagColor(t.label)};
+    if(src.kind==='youtube'){item.clipPath='https://www.youtube.com/watch?v='+encodeURIComponent(src.id)+'&t='+Math.floor(timedTag(t)?t.start:t.time)+'s';item.clipStatus='YouTubeの開始時刻リンク（切り取りなし）';}
+    else if(src.kind==='screen'&&timedTag(t))item.clipStatus='ライブ録画を保存後に動画出力可能';
+    return item;
+  });
+  return {file:src.file||null,kind:src.kind,videoName:src.name,tags:items,sketches:JSON.parse(JSON.stringify(savedSketches)).map((t,i)=>({...t,number:i+1}))};
 }
 function sanitizedBase(name){return (name.replace(/\.[^.]+$/,'').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,100)||'handball')+'-分析';}
 function durationSeconds(item){return timedTag(item)?item.end-item.start:null;}
@@ -1918,7 +2133,7 @@ function zipStore(files){
 }
 $('exportAnalysisExcel').onclick=()=>{
   if(!exportReady())return;
-  try{const data=snapshotAnalysis();XLSX.writeFile(buildAnalysisWorkbook(data),sanitizedBase(data.videoName)+'.xlsx');exportMessage('Excel一覧を出力しました。動画・画像リンク付きはZIP出力を選んでください。');}
+  try{const data=snapshotAnalysis();XLSX.writeFile(buildAnalysisWorkbook(data),sanitizedBase(data.videoName)+'.xlsx');exportMessage(data.kind==='youtube'?'YouTube時間リンク付きのExcelを出力しました。':'Excel一覧を出力しました。動画・画像リンク付きはZIP出力を選んでください。');}
   catch(error){exportMessage('Excel出力に失敗しました。'+(error.message||''));}
 };
 $('exportMediaBundle').onclick=async()=>{
@@ -1927,8 +2142,8 @@ $('exportMediaBundle').onclick=async()=>{
   button.disabled=excel.disabled=true;let source=null,clipCount=0,imageCount=0,failed=0,audioFallback=0;const files=[];
   try{
     exportMessage('動画の出力を準備しています。このタブを開いたままお待ちください。');
-    if(data.tags.some(timedTag)||data.sketches.length)try{source=await openExportVideo(data.file);}catch{}
-    const clips=data.tags.filter(timedTag);
+    if(data.file&&(data.tags.some(timedTag)||data.sketches.length))try{source=await openExportVideo(data.file);}catch{}
+    const clips=data.file?data.tags.filter(timedTag):[];
     for(const [i,t] of clips.entries()){
       exportMessage('切り取り動画 '+(i+1)+'/'+clips.length+' を作成中（実時間がかかります）');
       try{if(!source)throw new Error('動画を読み込めません');const result=await recordClip(source.video,t);
