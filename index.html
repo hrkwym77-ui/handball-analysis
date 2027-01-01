@@ -214,10 +214,11 @@ main {
 </div><div class="actions">
 <div class="report-choice-group" style="grid-column:1/-1;border-top:1px solid #dbe4ef;padding-top:8px" role="group" aria-labelledby="teamActionLabel">
 <div id="teamActionLabel" class="report-choice-label">チーム</div>
-<div class="report-choice-buttons"><button type="button" onclick="record('teamTurnover',{playerTeam:'A',missCategory:'押し込み'})">A 押し込み</button>
-<button type="button" onclick="record('teamTurnover',{playerTeam:'A',missCategory:'パッシブ'})">A パッシブ</button>
-<button type="button" onclick="record('teamTurnover',{playerTeam:'B',missCategory:'押し込み'})">B 押し込み</button>
-<button type="button" onclick="record('teamTurnover',{playerTeam:'B',missCategory:'パッシブ'})">B パッシブ</button></div>
+<div class="report-choice-buttons" data-report-select="teamActionTeam" role="group" aria-label="対象チーム" style="margin-bottom:6px">
+<select id="teamActionTeam" hidden aria-label="対象チーム"><option value="" selected></option><option value="A">A</option><option value="B">B</option></select>
+<button type="button" data-value="A" aria-pressed="false">A</button><button type="button" data-value="B" aria-pressed="false">B</button>
+</div>
+<div class="report-choice-buttons"><button type="button" onclick="recordTeamMiss('押し込み')">押し込み</button><button type="button" onclick="recordTeamMiss('パッシブ')">パッシブ</button></div>
 </div>
 <div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap">
 <button type="button" onclick="record('timeout',{playerTeam:'A'})">A タイムアウト</button>
@@ -471,6 +472,11 @@ function renderPlayers(){
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function penaltyDisplay(v){return v==='退場'?'2分間退場':v==='失格報告書'?'失格（報告書）':v}
+function recordTeamMiss(reason){
+ const team=$('teamActionTeam').value;
+ if(!['A','B'].includes(team)){alert('チームのAかBを選択してね');return false}
+ return record('teamTurnover',{playerTeam:team,missCategory:reason});
+}
 function recordPenalty(label){
  return record('penalty',{penaltyLabel:label});
 }
