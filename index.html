@@ -169,6 +169,11 @@ main {
 #history .history-save{color:#1d4ed8}
 #history .history-miss{color:#b91c1c}
 
+#runningPreviewCard{min-width:0;padding:8px}
+#runningPreviewCard h2{font-size:13px}
+#runningPreview{max-height:420px;overflow:auto;overscroll-behavior:contain}
+#runningPreview .running-preview-table{border-collapse:collapse;table-layout:fixed;width:100%;min-width:0;font-size:9px}
+#runningPreview td{border:1px solid #dbe2e7;text-align:center;padding:3px 0;min-width:0;white-space:normal;overflow-wrap:anywhere;height:18px}
 </style>
 </head>
 <body>
@@ -328,6 +333,7 @@ main {
 <h2>⑨ 選手別スタッツ</h2>
 <div class="team-stats-grid"><div class="team-stats"><h3 id="statsTitleA">Aチーム</h3><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-bottom:8px"><div class="statbox"><strong id="teamShotsA">0 / 0</strong><span class="small">得点／シュート数</span></div><div class="statbox"><strong id="teamRateA">0%</strong><span class="small">成功率</span></div></div><div class="scroll" tabindex="0" aria-label="Aチームの選手別スタッツ"><table><thead><tr><th>選手</th><th title="得点／シュート数">得点/試投</th><th>成功率</th><th>ミス</th></tr></thead><tbody id="statsA"></tbody></table></div></div><div class="team-stats"><h3 id="statsTitleB">Bチーム</h3><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-bottom:8px"><div class="statbox"><strong id="teamShotsB">0 / 0</strong><span class="small">得点／シュート数</span></div><div class="statbox"><strong id="teamRateB">0%</strong><span class="small">成功率</span></div></div><div class="scroll" tabindex="0" aria-label="Bチームの選手別スタッツ"><table><thead><tr><th>選手</th><th title="得点／シュート数">得点/試投</th><th>成功率</th><th>ミス</th></tr></thead><tbody id="statsB"></tbody></table></div></div></div>
 </section>
+<section class="card" id="runningPreviewCard"><h2>ランニングスコア（記録用紙反映確認）</h2><div id="runningPreview" tabindex="0">記録用紙を読み込み中…</div></section>
 </aside>
 
 
@@ -1169,6 +1175,6 @@ render();
 
 <script src="workbook-engine.js"></script>
 
-<script src="workbook-editor.js?v=period-scores"></script>
+<script src="workbook-editor.js?v=running-preview"></script>
 </body>
 </html>
