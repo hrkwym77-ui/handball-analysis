@@ -37,6 +37,13 @@ button:active{transform:scale(.98)}
 .report-choice-buttons button:focus-visible{outline:2px solid #123b63;outline-offset:2px}
 .small{font-size:13px;color:#64748b}
 .score{font-size:38px;font-weight:800;text-align:center;margin:8px}
+.match-score-grid{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:2px 6px;align-items:center;text-align:center}
+.match-score-grid .score-team-name{font-size:14px;font-weight:700;line-height:1.35;color:#123b63;min-width:0;overflow-wrap:anywhere;align-self:end}
+#scoreTeamA{grid-column:1;grid-row:1}#scoreTeamB{grid-column:3;grid-row:1}
+#matchScoreCard #ourScore{grid-column:1;grid-row:2;margin:4px 0 8px}
+#matchScoreCard #oppScore{grid-column:3;grid-row:2;margin:4px 0 8px}
+.match-score-grid .score-separator{grid-column:2;grid-row:2;font-size:25px;margin-bottom:4px}
+
 .timer{font-size:34px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
 .timer-label{display:flex;justify-content:space-between;gap:6px;align-items:center;color:#64748b;font-size:12px}
 #timerStatus{color:#475569;background:#eef2f7;border-radius:5px;padding:3px 6px;font-size:11px}
@@ -533,14 +540,12 @@ main {
 
 <section class="card" id="matchScoreCard">
 <h2>③ 試合スコア</h2>
-<div class="row" style="justify-content:center">
-<div style="text-align:center;flex:1">
-<div>自チーム</div><div class="score" id="ourScore">0</div>
-</div>
-<div style="font-size:25px">:</div>
-<div style="text-align:center;flex:1">
-<div>相手チーム</div><div class="score" id="oppScore">0</div>
-</div>
+<div class="match-score-grid">
+<div class="score-team-name" id="scoreTeamA">自チーム</div>
+<div class="score-team-name" id="scoreTeamB">相手チーム</div>
+<div class="score" id="ourScore">0</div>
+<div class="score-separator" aria-hidden="true">:</div>
+<div class="score" id="oppScore">0</div>
 </div>
 <div id="periodScoreRows" style="margin-top:10px" aria-label="試合期別スコア"></div>
 <p id="periodScoreNote" class="small" hidden>試合期を特定できない得点があります。上の総得点を確認してください。</p>
@@ -839,6 +844,10 @@ function renderPeriodScores(){
 }
 function render(){
  renderPeriodScores();
+ for(const [team,fallback] of [['A','自チーム'],['B','相手チーム']]){
+  const name=window.matchRegistration?.[team]?.shortName;
+  $('scoreTeam'+team).textContent=typeof name==='string'&&name.trim()?name.trim():fallback;
+ }
  $('ourScore').textContent=state.our;$('oppScore').textContent=state.opp;
  renderPlayers();renderStats();renderHistory();drawMarks();updateTimer();syncReportChoices();
 }
