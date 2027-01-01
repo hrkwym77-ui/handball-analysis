@@ -175,53 +175,97 @@ main {
 #runningPreview .running-preview-table{border-collapse:collapse;table-layout:fixed;width:100%;min-width:0;font-size:9px}
 #runningPreview td{border:1px solid #dbe2e7;text-align:center;padding:3px 0;min-width:0;white-space:normal;overflow-wrap:anywhere;height:18px}
 .goal-officials{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin-top:6px;border-top:1px solid #cbd5e1;padding-top:5px}.goal-official-label{width:100%;text-align:center;font-size:11px;font-weight:bold}
+/* Video workspace: two distinct modes, shared player controls. */
 #videoColumn{min-width:0;width:100%}
-#matchVideo{display:block;width:100%;aspect-ratio:16/9;background:#172331;border-radius:6px;margin:10px 0}
-#matchVideoFile{max-width:100%;font-size:12px}
-.video-controls{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
-.video-controls button{flex:1;padding:7px 3px;font-size:11px;white-space:nowrap}
-@media(min-width:1000px){main{max-width:1800px;grid-template-columns:minmax(230px,1fr) minmax(0,1.65fr) minmax(242px,286px);column-gap:12px}#videoColumn{grid-column:1;grid-row:1}#analysisColumn{grid-column:2}#matchSidebar{grid-column:3}}
-#videoStage{position:relative;margin:10px 0;overflow:hidden;border-radius:6px}#videoStage #matchVideo{margin:0}#videoSketch{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;border-radius:6px}
-#spotControls{padding:8px;background:#f1f5f9;border-radius:8px;margin:6px 0;font-size:12px;display:grid;gap:6px}
-#spotControls label{display:flex;align-items:center;gap:7px;line-height:1.3}
-#spotSize{flex:1;min-width:0;width:100%;padding:0;accent-color:#1769aa}
-#spotConnect{margin:0;accent-color:#1769aa}
-#sketchHint{margin:6px 0;line-height:1.5}
-#sketchTool{min-width:0;flex:1;font-size:12px;padding:7px 3px}
-#sketchColor{width:32px;height:31px;min-width:0;flex:none;padding:3px}
-#sketchWidthRow{font-size:12px;display:flex;align-items:center;gap:7px;margin:5px 0}
-#sketchWidth{flex:1;min-width:0;width:100%;padding:0;accent-color:#1769aa}
-#savedSketches{max-height:180px;overflow:auto;margin-top:6px}
-#savedSketches .row{gap:4px;margin:4px 0}
-#savedSketches button{font-size:12px;padding:6px}
-#savedSketches .sketch-load{flex:1;text-align:left;min-width:0;overflow-wrap:anywhere}
-#saveSketch{width:100%;font-size:12px;padding:8px}
-#sketchSaveStatus{margin:5px 0}
-#sketchRange,#tagRange{margin:8px 0;padding:8px;background:#f1f5f9;border-radius:8px;font-size:12px}
-#sketchRange .range-current,#tagRange .range-current{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;margin-bottom:6px}
-#sketchSeek,#tagSeek{display:block;width:100%;height:20px;padding:0;margin:0 0 6px;accent-color:#1769aa}
-#sketchRange .range-pair,#tagRange .range-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-#sketchRange .range-pair>div,#tagRange .range-pair>div{min-width:0;display:grid;gap:3px}
-#sketchRange output,#tagRange output{font-weight:700;font-variant-numeric:tabular-nums}
-#sketchRange button,#tagRange button{font-size:11px;padding:7px 3px}
-#sketchRange .range-action,#tagRange .range-action{display:flex;gap:5px;margin-top:6px}
-#sketchRange .range-action button,#tagRange .range-action button{flex:1}
-
-
-#videoSketch[hidden],#videoSketchPanel[hidden],#videoTagPanel[hidden]{display:none}#videoTags{max-height:200px;overflow:auto}#videoTags button{font-size:12px;padding:5px}#videoTagNote{width:100%;box-sizing:border-box}
-#tagRangeStatus{margin:5px 0;line-height:1.4}
-#videoTags .tag-item{display:flex;gap:4px;align-items:center;margin:4px 0}
-#videoTags .tag-play{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere;white-space:normal}
-#videoTags .tag-edit,#videoTags .tag-delete{flex:none;white-space:nowrap}
-#tagEditSave{width:100%;margin-top:6px}
-#tagEditSave[hidden]{display:none}
-#videoTagButtons button{white-space:normal;overflow-wrap:anywhere;min-width:0;flex:1 1 64px}
-#videoTagSettings{margin:6px 0 10px;font-size:12px}
-#videoTagSettings summary{color:#1769aa;cursor:pointer;padding:6px 0;font-weight:600}
+#videoColumn .video-workspace{padding:12px;overflow:hidden}
+#videoColumn h2{margin:0 0 10px;color:#123b63}
+#matchVideoFile{width:100%;font-size:11px;padding:6px;background:#f8fafc}
+#videoStage{position:relative;margin:10px 0 7px;overflow:hidden;border-radius:8px;background:#172331}
+#matchVideo{display:block;width:100%;aspect-ratio:16/9;background:#172331;margin:0}
+#videoSketch{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;border-radius:8px}
+#videoSketch[hidden],#videoSketchPanel[hidden],#videoTagPanel[hidden],#spotControls[hidden],#sketchInkControls[hidden],#tagEditSave[hidden]{display:none}
+#videoPlayback{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+#videoPlayback button{min-width:0;padding:9px 2px;font-size:11px;white-space:nowrap;background:#e8eef5;color:#334155}
+#videoPlayback #videoPlay{background:#123b63;color:white}
+#videoRateRow{display:flex;align-items:center;justify-content:space-between;margin:8px 0 12px;color:#475569;font-size:12px}
+#videoRate{padding:5px 8px;font-size:12px}
+#videoModeTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:4px;background:#eef2f7;border-radius:11px;margin:0 0 12px}
+#videoModeTabs button{min-height:42px;font-size:13px;padding:6px 3px;background:transparent;color:#475569;border:1px solid transparent}
+#videoModeTabs #tagMode[aria-pressed="true"]{background:#087f75;color:white;box-shadow:0 2px 5px #0f766e25}
+#videoModeTabs #sketchMode[aria-pressed="true"]{background:#7047b6;color:white;box-shadow:0 2px 5px #7047b625}
+#videoModeTabs #tagMode[aria-pressed="false"]{color:#0f766e}
+#videoModeTabs #sketchMode[aria-pressed="false"]{color:#6d45ae}
+#videoTagPanel{--mode:#087f75;--modeDark:#075e57;--tint:#edf9f6;--line:#c6e4dd;--soft:#d6f0e8}
+#videoSketchPanel{--mode:#7047b6;--modeDark:#563393;--tint:#f5f1fd;--line:#ddcef4;--soft:#e9dff9}
+.video-panel{min-width:0}
+.video-panel .panel-head{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.video-panel h3{color:var(--modeDark);font-size:14px;margin:0;line-height:1.25}
+.video-panel h4{font-size:12px;margin:0;color:#334155}
+.video-panel .new-action{background:var(--mode);color:#fff;padding:7px 9px;font-size:11px;min-height:34px;white-space:normal}
+.video-panel .mode-block{border:1px solid var(--line);border-radius:10px;padding:9px;background:var(--tint);margin:0 0 10px;min-width:0}
+.video-panel .block-title{font-size:12px;font-weight:700;color:var(--modeDark);margin:0 0 7px}
+.video-panel .range-current{display:flex;align-items:center;justify-content:space-between;gap:5px;font-variant-numeric:tabular-nums;margin-bottom:6px;font-size:12px;color:var(--modeDark)}
+.video-panel .range-current output{color:#172033;font-weight:700;font-size:15px}
+#sketchSeek,#tagSeek{display:block;width:100%;height:22px;padding:0;margin:0 0 7px;accent-color:var(--mode)}
+.video-panel .range-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.video-panel .range-pair>div{display:grid;gap:4px;min-width:0}
+.video-panel .range-pair output{background:#fff;border:1px solid var(--line);border-radius:6px;padding:7px 3px;text-align:center;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;color:#475569;overflow-wrap:anywhere}
+.video-panel .range-pair output[data-set="true"]{color:var(--modeDark);background:var(--soft);border-color:var(--mode)}
+.video-panel .range-pair button{min-height:38px;padding:7px 2px;background:var(--mode);color:white;font-size:12px}
+.video-panel .range-pair button.range-end{background:#fff;color:var(--modeDark);border:1px solid var(--mode)}
+.video-panel .range-footer{display:flex;justify-content:space-between;align-items:center;gap:5px;margin-top:7px}
+.video-panel .range-footer .small{font-size:11px;line-height:1.4}
+.video-panel .reset-action{flex:none;background:transparent;color:#64748b;padding:5px 1px;font-size:11px;text-decoration:underline}
+.video-panel .panel-status{font-size:11px;color:var(--modeDark);line-height:1.4;margin:6px 0 0;overflow-wrap:anywhere}
+.video-panel .panel-status:empty{display:none}
+#videoTagNote{width:100%;font-size:12px;padding:9px;margin:0 0 8px;background:#fff}
+#videoTagButtons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:7px}
+#videoTagButtons button{min-height:40px;min-width:0;white-space:normal;overflow-wrap:anywhere;border:1px solid #b6d9d1;background:#e9f8f4;color:#075e57;padding:7px 4px;font-size:12px}
+#videoTagButtons button[data-kind="goal"]{background:#dcfce7;border-color:#a7dabb;color:#166534}
+#videoTagButtons button[data-kind="gk"]{background:#e0edff;border-color:#bfd6f7;color:#1d4d91}
+#videoTagButtons button[data-kind="miss"]{background:#fee2e2;border-color:#efc1c1;color:#9f2424}
+#videoTagButtons button[data-kind="good"]{background:#fef3c7;border-color:#e9d7a0;color:#805413}
+#videoTagSettings{margin:7px 0 0;font-size:11px}
+#videoTagSettings summary{color:#0f766e;cursor:pointer;padding:6px 0;font-weight:600}
 #videoTagSettings .row{gap:4px;margin:5px 0}
 #videoTagSettings input{flex:1;min-width:0;width:0;font-size:12px;padding:7px}
-#videoTagSettings button{font-size:12px;padding:7px 6px;white-space:nowrap}
+#videoTagSettings button{font-size:11px;padding:7px 6px;white-space:nowrap}
 #videoTagSettingsStatus{margin:3px 0;overflow-wrap:anywhere}
+#addVideoTag,#tagEditSave{background:#087f75;color:white}
+#tagEditSave{width:100%;margin-top:8px;font-size:12px;padding:10px}
+#sketchToolButtons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0 0 8px}
+#sketchToolButtons button{display:grid;gap:3px;place-items:center;min-height:47px;min-width:0;background:#fff;border:1px solid #decff3;color:#563393;font-size:10px;padding:5px 2px;white-space:normal;overflow-wrap:anywhere}
+#sketchToolButtons button:first-child{grid-column:span 2}
+#sketchToolButtons button[aria-pressed="true"]{background:#7047b6;color:#fff;border-color:#7047b6}
+#sketchToolButtons .tool-icon{font-size:18px;font-weight:500;line-height:1}
+#sketchTool{display:none}
+#sketchInkControls{display:grid;gap:6px;background:#fff;border-radius:7px;padding:8px}
+#sketchColorRow,#sketchWidthRow,#spotControls label{display:flex;align-items:center;gap:7px;font-size:12px;line-height:1.3;color:#4b386b}
+#sketchColorRow{justify-content:space-between}
+#sketchColor{width:42px;height:30px;min-width:0;flex:none;padding:2px;border:1px solid #ddcef4}
+#spotControls{padding:8px;background:#fff;border-radius:7px;display:grid;gap:8px}
+#spotSize,#sketchWidth{flex:1;min-width:0;width:100%;padding:0;accent-color:#7047b6}
+#spotConnect{margin:0;accent-color:#7047b6}
+#sketchHint{margin:7px 0 0;line-height:1.45;color:#66577f;font-size:11px}
+#sketchActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:8px}
+#sketchActions button{background:white;color:#563393;border:1px solid #ddcef4;font-size:11px;padding:8px 3px}
+#sketchActions #sketchClear{color:#991b1b;border-color:#f2cdcd}
+#saveSketch{width:100%;font-size:13px;padding:11px 5px;background:#7047b6;color:#fff}
+.video-panel .saved-section{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.video-panel .saved-heading{display:flex;justify-content:space-between;align-items:center;gap:4px;margin:0 0 6px}
+.video-panel .saved-count{color:var(--modeDark);font-size:11px;font-variant-numeric:tabular-nums}
+#videoTags,#savedSketches{max-height:240px;overflow:auto}
+#videoTags .tag-item,#savedSketches .sketch-item{display:flex;align-items:center;gap:3px;margin:0 0 5px;padding:5px;border:1px solid var(--line);border-radius:8px;background:#fff}
+#videoTags .tag-play,#savedSketches .sketch-load{flex:1;min-width:0;text-align:left;font-size:11px;line-height:1.4;padding:4px;background:var(--tint);color:var(--modeDark);white-space:normal;overflow-wrap:anywhere}
+#videoTags .tag-edit,#videoTags .tag-delete,#savedSketches .sketch-delete{flex:none;font-size:10px;padding:7px 4px;white-space:nowrap}
+#videoTags .tag-edit{background:#edf3f7;color:#475569}
+#videoTags .saved-time,#savedSketches .saved-time{display:block;font-weight:500;font-variant-numeric:tabular-nums;color:#64748b}
+#videoTags .saved-name,#savedSketches .saved-name{display:block;font-weight:700}
+#videoTags .saved-note{display:block;color:#64748b;font-size:10px;font-weight:400}
+#videoTags .empty-saved,#savedSketches .empty-saved{margin:5px 0;color:#64748b;font-size:11px}
+#videoStatus{font-size:11px;color:#64748b;overflow-wrap:anywhere;margin:8px 0 0}
+#videoColumn button:focus-visible,#videoColumn input:focus-visible,#videoColumn select:focus-visible,#videoColumn summary:focus-visible{outline:2px solid #123b63;outline-offset:2px}
+@media(min-width:1000px){main{max-width:1800px;grid-template-columns:minmax(230px,1fr) minmax(0,1.65fr) minmax(242px,286px);column-gap:12px}#videoColumn{grid-column:1;grid-row:1}#analysisColumn{grid-column:2}#matchSidebar{grid-column:3}}
 .video-jump{font-size:inherit;padding:2px;background:transparent;color:#1769aa}
 </style>
 </head>
@@ -231,7 +275,62 @@ main {
 <div class="small" style="color:#dbeafe">試合記録・シュート分析・選手別スタッツ</div>
 <nav style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px"><button id="editRoster" type="button" style="background:white;color:#123b63;padding:8px 14px;border-radius:8px;font-weight:bold">① 選手・試合登録</button><a href="timeline.html" target="_blank" rel="noopener" style="background:white;color:#123b63;padding:8px 14px;border-radius:8px;font-weight:bold;text-decoration:none">⑦ ランニングスコア</a><a href="summary.html" target="_blank" rel="noopener" style="background:white;color:#123b63;padding:8px 14px;border-radius:8px;font-weight:bold;text-decoration:none">⑧ 集計</a></nav></header>
 <main>
-<aside id="videoColumn" aria-label="動画編集"><section class="card"><h2>動画編集</h2><label class="small" for="matchVideoFile">試合動画を読み込む</label><input id="matchVideoFile" type="file" accept="video/*"><div id="videoStage"><video id="matchVideo" controls playsinline preload="metadata"></video><canvas id="videoSketch" width="960" height="540" hidden></canvas></div><div class="row video-controls"><button type="button" data-video-seek="-10">−10秒</button><button type="button" data-video-seek="-5">−5秒</button><button type="button" id="videoPlay">再生</button><button type="button" data-video-seek="5">＋5秒</button><button type="button" data-video-seek="10">＋10秒</button></div><label class="small">再生速度 <select id="videoRate"><option value="0.25">0.25倍</option><option value="0.5">0.5倍</option><option value="0.75">0.75倍</option><option value="1" selected>1倍</option><option value="1.5">1.5倍</option><option value="2">2倍</option></select></label><div class="row video-controls"><button type="button" id="tagMode">タグ付け</button><button type="button" id="sketchMode">スケッチ</button></div><div id="videoTagPanel"><div id="tagRange"><div class="range-current"><span>タグの切り取り区間</span><output id="tagCurrentTime">0:00.0</output></div><input id="tagSeek" type="range" min="0" max="0" value="0" step="0.1" aria-label="タグ区間の再生位置" disabled><div class="range-pair"><div><output id="tagStartTime">開始：未設定</output><button type="button" id="tagSetStart">ここから</button></div><div><output id="tagEndTime">終了：未設定</output><button type="button" id="tagSetEnd">ここまで</button></div></div><div class="range-action"><button type="button" id="tagResetRange">区間解除</button><button type="button" id="tagNew" class="primary">＋ 新規タグ付け</button></div><p class="small" style="margin:6px 0 0">開始・終了を設定してタグを押すと区間を保存します。</p><p id="tagRangeStatus" class="small" role="status"></p></div><div id="videoTagButtons" class="row video-controls"></div><details id="videoTagSettings"><summary>＋ タグの追加・編集</summary><div class="row"><input id="newVideoTag" maxlength="40" placeholder="新しいタグ名" aria-label="新しいタグ名"><button type="button" id="addVideoTag" class="primary">追加</button></div><div id="videoTagSettingsList"></div><p class="small" id="videoTagSettingsStatus" role="status"></p></details><input id="videoTagNote" placeholder="メモ（任意）"><button type="button" id="tagEditSave" class="primary" hidden>区間の変更を保存</button><div id="videoTags"></div></div><div id="videoSketchPanel" hidden><div class="row video-controls"><select id="sketchTool" aria-label="描画ツール"><option value="spotlight">スポットライト</option><option value="pen">ペン</option><option value="arrow">矢印</option><option value="line">直線</option><option value="circle">丸</option><option value="rect">四角</option><option value="eraser">消しゴム</option></select><input id="sketchColor" type="color" value="#ff3333" title="ペン・矢印・丸の色" aria-label="線の色"><button type="button" id="sketchUndo">戻す</button><button type="button" id="sketchClear">消去</button></div><label id="sketchWidthRow" for="sketchWidth">線の太さ <input id="sketchWidth" type="range" min="2" max="14" value="5" step="1"><span id="sketchWidthValue">5</span></label><div id="spotControls"><label for="spotSize">光の大きさ <input id="spotSize" type="range" min="18" max="100" value="44" step="2"></label><label><input id="spotConnect" type="checkbox" checked> 選手をつないでスペース表示</label></div><p id="sketchHint" class="small">選手をタップ。2人で間をつなぎ、3人以上で囲まれたスペースを表示します。囲む順番に選んでください。</p><div id="sketchRange"><div class="range-current"><span>スケッチの表示区間</span><output id="sketchCurrentTime">0:00.0</output></div><input id="sketchSeek" type="range" min="0" max="0" value="0" step="0.1" aria-label="スケッチ表示区間の再生位置" disabled><div class="range-pair"><div><output id="sketchStartTime">開始：未設定</output><button type="button" id="sketchSetStart">ここから</button></div><div><output id="sketchEndTime">終了：未設定</output><button type="button" id="sketchSetEnd">ここまで</button></div></div><div class="range-action"><button type="button" id="sketchResetRange">区間解除</button><button type="button" id="sketchNew">新規スケッチ</button></div><p class="small" style="margin:6px 0 0">動画を移動して開始・終了を設定。再生中は指定区間だけ表示します。</p></div><button type="button" class="primary" id="saveSketch">現在のスケッチを保存</button><p id="sketchSaveStatus" class="small" role="status"></p><div id="savedSketches"></div></div><p class="small" id="videoStatus" aria-live="polite">動画は端末内で再生します。</p></section></aside>
+<aside id="videoColumn" aria-label="動画編集">
+<section class="card video-workspace">
+  <h2>動画編集</h2>
+  <label class="small" for="matchVideoFile">試合動画を読み込む</label>
+  <input id="matchVideoFile" type="file" accept="video/*">
+  <div id="videoStage"><video id="matchVideo" controls playsinline preload="metadata"></video><canvas id="videoSketch" width="960" height="540" hidden></canvas></div>
+  <div id="videoPlayback"><button type="button" data-video-seek="-10">−10秒</button><button type="button" data-video-seek="-5">−5秒</button><button type="button" id="videoPlay">再生</button><button type="button" data-video-seek="5">＋5秒</button><button type="button" data-video-seek="10">＋10秒</button></div>
+  <label id="videoRateRow">再生速度 <select id="videoRate"><option value="0.25">0.25倍</option><option value="0.5">0.5倍</option><option value="0.75">0.75倍</option><option value="1" selected>1倍</option><option value="1.5">1.5倍</option><option value="2">2倍</option></select></label>
+  <div id="videoModeTabs" role="group" aria-label="動画編集モード"><button type="button" id="tagMode" aria-controls="videoTagPanel" aria-pressed="true">タグ付け</button><button type="button" id="sketchMode" aria-controls="videoSketchPanel" aria-pressed="false">スケッチ</button></div>
+  <div id="videoTagPanel" class="video-panel">
+    <div class="panel-head"><h3>プレーの切り取り</h3><button type="button" id="tagNew" class="new-action">＋ 新規タグ付け</button></div>
+    <div id="tagRange" class="mode-block">
+      <div class="range-current"><span>現在の再生位置</span><output id="tagCurrentTime">0:00.0</output></div>
+      <input id="tagSeek" type="range" min="0" max="0" value="0" step="0.1" aria-label="タグ区間の再生位置" disabled>
+      <div class="range-pair"><div><output id="tagStartTime">開始：未設定</output><button type="button" id="tagSetStart">ここから</button></div><div><output id="tagEndTime">終了：未設定</output><button type="button" id="tagSetEnd" class="range-end">ここまで</button></div></div>
+      <div class="range-footer"><span class="small">区間を指定してタグを選択</span><button type="button" id="tagResetRange" class="reset-action">区間解除</button></div>
+      <p id="tagRangeStatus" class="panel-status" role="status"></p>
+    </div>
+    <input id="videoTagNote" placeholder="メモ（任意）" aria-label="タグのメモ">
+    <h4>タグを選んで保存</h4><div id="videoTagButtons"></div>
+    <button type="button" id="tagEditSave" hidden>区間の変更を保存</button>
+    <details id="videoTagSettings"><summary>＋ タグの種類を追加・編集</summary><div class="row"><input id="newVideoTag" maxlength="40" placeholder="新しいタグ名" aria-label="新しいタグ名"><button type="button" id="addVideoTag">追加</button></div><div id="videoTagSettingsList"></div><p class="small" id="videoTagSettingsStatus" role="status"></p></details>
+    <section class="saved-section"><div class="saved-heading"><h4>保存済みタグ</h4><span class="saved-count" id="tagCount">0件</span></div><div id="videoTags"></div></section>
+  </div>
+  <div id="videoSketchPanel" class="video-panel" hidden>
+    <div class="panel-head"><h3>動画に描画</h3><button type="button" id="sketchNew" class="new-action">＋ 新規スケッチ</button></div>
+    <div class="mode-block">
+      <p class="block-title">描画ツール</p>
+      <select id="sketchTool" aria-label="描画ツール" tabindex="-1" hidden><option value="spotlight">スポットライト</option><option value="pen">ペン</option><option value="arrow">矢印</option><option value="line">直線</option><option value="circle">丸</option><option value="rect">四角</option><option value="eraser">消しゴム</option></select>
+      <div id="sketchToolButtons" role="group" aria-label="描画ツール">
+        <button type="button" data-sketch-tool="spotlight" aria-pressed="true"><span class="tool-icon" aria-hidden="true">◎</span>スポットライト</button>
+        <button type="button" data-sketch-tool="pen" aria-pressed="false"><span class="tool-icon" aria-hidden="true">✎</span>ペン</button>
+        <button type="button" data-sketch-tool="arrow" aria-pressed="false"><span class="tool-icon" aria-hidden="true">↗</span>矢印</button>
+        <button type="button" data-sketch-tool="line" aria-pressed="false"><span class="tool-icon" aria-hidden="true">╱</span>直線</button>
+        <button type="button" data-sketch-tool="circle" aria-pressed="false"><span class="tool-icon" aria-hidden="true">○</span>丸</button>
+        <button type="button" data-sketch-tool="rect" aria-pressed="false"><span class="tool-icon" aria-hidden="true">□</span>四角</button>
+        <button type="button" data-sketch-tool="eraser" aria-pressed="false"><span class="tool-icon" aria-hidden="true">⌫</span>消しゴム</button>
+      </div>
+      <div id="sketchInkControls" hidden><label id="sketchColorRow" for="sketchColor">線の色 <input id="sketchColor" type="color" value="#ff3333" aria-label="線の色"></label><label id="sketchWidthRow" for="sketchWidth">線の太さ <input id="sketchWidth" type="range" min="2" max="14" value="5" step="1"><span id="sketchWidthValue">5</span></label></div>
+      <div id="spotControls"><label for="spotSize">光の大きさ <input id="spotSize" type="range" min="18" max="100" value="44" step="2"></label><label><input id="spotConnect" type="checkbox" checked> 選手をつないでスペース表示</label></div>
+      <p id="sketchHint" class="small">選手をタップして囲む。3人以上でスペースを表示します。</p>
+      <div id="sketchActions"><button type="button" id="sketchUndo">↶ 元に戻す</button><button type="button" id="sketchClear">全消去</button></div>
+    </div>
+    <div id="sketchRange" class="mode-block">
+      <p class="block-title">スケッチの表示区間</p>
+      <div class="range-current"><span>現在の再生位置</span><output id="sketchCurrentTime">0:00.0</output></div>
+      <input id="sketchSeek" type="range" min="0" max="0" value="0" step="0.1" aria-label="スケッチ表示区間の再生位置" disabled>
+      <div class="range-pair"><div><output id="sketchStartTime">開始：未設定</output><button type="button" id="sketchSetStart">ここから</button></div><div><output id="sketchEndTime">終了：未設定</output><button type="button" id="sketchSetEnd" class="range-end">ここまで</button></div></div>
+      <div class="range-footer"><span class="small">再生中は指定区間だけ表示</span><button type="button" id="sketchResetRange" class="reset-action">区間解除</button></div>
+    </div>
+    <button type="button" id="saveSketch">現在のスケッチを保存</button><p id="sketchSaveStatus" class="panel-status" role="status"></p>
+    <section class="saved-section"><div class="saved-heading"><h4>保存済みスケッチ</h4><span class="saved-count" id="sketchCount">0件</span></div><div id="savedSketches"></div></section>
+  </div>
+  <p id="videoStatus" aria-live="polite">動画は端末内で再生します。</p>
+</section>
+</aside>
 
 
 <div id="analysisColumn">
@@ -1259,6 +1358,7 @@ function renderTagRange(){
   $('tagCurrentTime').textContent=formatSketchTime(Number(v.currentTime)||0);
   $('tagStartTime').textContent='開始：'+(tagStart===null?'未設定':formatSketchTime(tagStart));
   $('tagEndTime').textContent='終了：'+(tagEnd===null?'未設定':formatSketchTime(tagEnd));
+  $('tagStartTime').setAttribute('data-set',String(tagStart!==null));$('tagEndTime').setAttribute('data-set',String(tagEnd!==null));
   $('tagEditSave').hidden=!editingTag;
 }
 function clearTagRange(){tagStart=null;tagEnd=null;editingTag=null;renderTagRange();}
@@ -1280,11 +1380,14 @@ $('tagResetRange').onclick=()=>{if(editingTag)$('videoTagNote').value='';clearTa
 $('tagNew').onclick=()=>{activeClip=null;pendingSketch=null;clearTagRange();$('videoTagNote').value='';tagRangeMessage('新規タグ付け：ここから・ここまでを設定してタグを押してください。');};
 $('tagEditSave').onclick=()=>{if(editingTag)recordVideoTag(editingTag.label);};
 function render(){
-  const box=$('videoTags');box.replaceChildren();
+  const box=$('videoTags');box.replaceChildren();$('tagCount').textContent=tags.length+'件';
+  if(!tags.length){const empty=document.createElement('p');empty.className='empty-saved';empty.textContent='保存済みタグはまだありません。';box.append(empty);}
   tags.forEach((t,i)=>{
     const row=document.createElement('div'),b=document.createElement('button'),edit=document.createElement('button'),d=document.createElement('button');
     row.className='tag-item';b.type='button';b.className='tag-play';
-    b.textContent=(timedTag(t)?'▶ '+formatSketchTime(t.start)+' ～ '+formatSketchTime(t.end):formatSketchTime(t.time))+' '+t.label+(t.note?' '+t.note:'');
+    const name=document.createElement('span'),time=document.createElement('span');
+    name.className='saved-name';name.textContent=(timedTag(t)?'▶ ':'')+t.label;time.className='saved-time';time.textContent=timedTag(t)?formatSketchTime(t.start)+' ～ '+formatSketchTime(t.end):formatSketchTime(t.time);b.append(name,time);
+    if(t.note){const note=document.createElement('span');note.className='saved-note';note.textContent=t.note;b.append(note);}
     b.onclick=()=>timedTag(t)?playTagClip(t):jump(t.time,key);
     edit.type='button';edit.className='tag-edit';edit.textContent='区間変更';edit.onclick=()=>{
       editingTag=t;tagStart=timedTag(t)?t.start:t.time;tagEnd=timedTag(t)?t.end:null;$('videoTagNote').value=t.note||'';
@@ -1338,7 +1441,7 @@ function renderTagTypes(){
   buttons.replaceChildren();list.replaceChildren();
   if(!tagTypes.length){const empty=document.createElement('span');empty.className='small';empty.textContent='タグを追加してください。';buttons.append(empty);}
   tagTypes.forEach((label,i)=>{
-    const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>recordVideoTag(label);buttons.append(b);
+    const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('data-kind',label==='得点'?'goal':label==='GK'?'gk':label==='ミス'?'miss':label==='好プレー'?'good':'custom');b.onclick=()=>recordVideoTag(label);buttons.append(b);
     const row=document.createElement('div'),input=document.createElement('input'),edit=document.createElement('button'),del=document.createElement('button');
     row.className='row';input.value=label;input.maxLength=40;input.setAttribute('aria-label',label+' のタグ名');
     edit.type='button';edit.textContent='変更';edit.onclick=()=>{
@@ -1369,6 +1472,7 @@ renderTagTypes();
 document.addEventListener('click',e=>{const b=e.target.closest('.video-jump');if(b)jump(Number(b.dataset.videoTime),b.dataset.videoKey);});
 function mode(sketch){
   sketchOpen=sketch;$('videoTagPanel').hidden=sketch;$('videoSketchPanel').hidden=!sketch;
+  $('tagMode').setAttribute('aria-pressed',String(!sketch));$('sketchMode').setAttribute('aria-pressed',String(sketch));
   if(active&&active.tool==='eraser')strokes=active.before;active=null;
   if(sketch)v.pause();
   draw();renderRange();
@@ -1390,9 +1494,14 @@ const spotSize=$('spotSize'),spotConnect=$('spotConnect'),sketchTool=$('sketchTo
 const sketchWidth=$('sketchWidth');
 sketchWidth.addEventListener('input',()=>{$('sketchWidthValue').textContent=sketchWidth.value;});
 spotSize.addEventListener('input',draw);spotConnect.addEventListener('change',draw);
-sketchTool.addEventListener('change',()=>{
-  $('sketchHint').textContent=sketchTool.value==='spotlight'?'選手をタップ。2人で間をつなぎ、3人以上で囲まれたスペースを表示します。囲む順番に選んでください。' :sketchTool.value==='eraser'?'消したい線やスポットライトをなぞると、描画単位で消去できます。':'動画上をドラッグして描画します。';
-});
+function syncSketchToolUI(){
+  const tool=sketchTool.value,spot=tool==='spotlight',erase=tool==='eraser';
+  $('spotControls').hidden=!spot;$('sketchInkControls').hidden=spot||erase;
+  $('sketchToolButtons').querySelectorAll('[data-sketch-tool]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.sketchTool===tool)));
+  $('sketchHint').textContent=spot?'選手をタップ。2人で線をつなぎ、3人以上でスペースを表示します。':erase?'消したい描画をなぞると、その描画を消去できます。':'動画を一時停止し、上の映像をドラッグして描画します。';
+}
+$('sketchToolButtons').querySelectorAll('[data-sketch-tool]').forEach(button=>button.onclick=()=>{sketchTool.value=button.dataset.sketchTool;syncSketchToolUI();});
+sketchTool.addEventListener('change',syncSketchToolUI);syncSketchToolUI();
 function point(e){
   const r=c.getBoundingClientRect();
   return [Math.max(0,Math.min(c.width,(e.clientX-r.left)*c.width/r.width)),Math.max(0,Math.min(c.height,(e.clientY-r.top)*c.height/r.height))];
@@ -1537,6 +1646,7 @@ function renderRange(){
   $('sketchCurrentTime').textContent=formatSketchTime(Number(v.currentTime)||0);
   $('sketchStartTime').textContent='開始：'+(rangeStart===null?'未設定':formatSketchTime(rangeStart));
   $('sketchEndTime').textContent='終了：'+(rangeEnd===null?'未設定':formatSketchTime(rangeEnd));
+  $('sketchStartTime').setAttribute('data-set',String(rangeStart!==null));$('sketchEndTime').setAttribute('data-set',String(rangeEnd!==null));
   $('saveSketch').textContent=editingItem?'スケッチの変更を保存':'現在のスケッチを保存';
 }
 function canSetRange(){if(!key||!Number.isFinite(v.duration)||v.seeking){sketchMessage('動画の読み込み・移動が完了してから時間を設定してください。');return false;}return true;}
@@ -1556,13 +1666,15 @@ $('sketchSetEnd').onclick=()=>{
 $('sketchResetRange').onclick=()=>{rangeStart=draftTime;rangeEnd=null;renderRange();draw();sketchMessage('表示区間を解除しました。');};
 $('sketchNew').onclick=()=>{editingItem=null;pendingSketch=null;strokes=[];active=null;undoStack=[];rangeStart=null;rangeEnd=null;draftTime=null;renderRange();draw();sketchMessage('新規スケッチを作成できます。');};
 function renderSavedSketches(){
-  const box=$('savedSketches');box.replaceChildren();
+  const box=$('savedSketches');box.replaceChildren();$('sketchCount').textContent=savedSketches.length+'件';
+  if(!savedSketches.length){const empty=document.createElement('p');empty.className='empty-saved';empty.textContent='保存済みスケッチはまだありません。';box.append(empty);}
   for(const [i,item] of savedSketches.entries()){
     const row=document.createElement('div'),b=document.createElement('button'),del=document.createElement('button');
     const timed=Number.isFinite(item.start)&&Number.isFinite(item.end);
-    row.className='row';b.type='button';b.className='sketch-load';b.textContent=(timed?formatSketchTime(item.start)+' ～ '+formatSketchTime(item.end):formatSketchTime(item.time))+'　スケッチ '+(i+1);
+    row.className='sketch-item';b.type='button';b.className='sketch-load';
+    const name=document.createElement('span'),time=document.createElement('span');name.className='saved-name';name.textContent='スケッチ '+(i+1);time.className='saved-time';time.textContent=timed?formatSketchTime(item.start)+' ～ '+formatSketchTime(item.end):formatSketchTime(item.time);b.append(name,time);
     b.onclick=()=>restoreSketch(item);
-    del.type='button';del.className='danger';del.textContent='削除';del.setAttribute('aria-label','スケッチ '+(i+1)+' を削除');
+    del.type='button';del.className='danger sketch-delete';del.textContent='削除';del.setAttribute('aria-label','スケッチ '+(i+1)+' を削除');
     del.onclick=()=>{if(persistSketches(savedSketches.filter(x=>x!==item),'保存したスケッチを削除しました。')){if(editingItem===item){editingItem=null;renderRange();}if(pendingSketch?.item===item)pendingSketch=null;draw();}};
     row.append(b,del);box.append(row);
   }
@@ -1598,7 +1710,7 @@ v.addEventListener('seeked',()=>{
   if(pendingSketch&&pendingSketch.key===key&&Math.abs(v.currentTime-pendingSketch.target)<.1)applySavedSketch(pendingSketch.item);
   else{pendingSketch=null;renderRange();draw();}
 });
-renderRange();draw();
+render();renderSavedSketches();renderRange();draw();
 })();
 </script></body>
 </html>
