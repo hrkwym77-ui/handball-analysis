@@ -30,33 +30,23 @@ button:active{transform:scale(.98)}
 .timer-label{display:flex;justify-content:space-between;gap:6px;align-items:center;color:#64748b;font-size:12px}
 #timerStatus{color:#475569;background:#eef2f7;border-radius:5px;padding:3px 6px;font-size:11px}
 .clock-digits{display:flex;justify-content:center;align-items:center;gap:4px;margin:8px 0 12px;font-variant-numeric:tabular-nums}
-.clock-digits .timer-digit{font-size:clamp(28px,3vw,40px);padding:4px 9px;background:#f1f5f9;border:1px solid #dbe3ee;min-width:64px;font-weight:800;line-height:1.2}
+.clock-digits .timer-digit{font-size:clamp(28px,3vw,40px);padding:4px 3px;background:#f1f5f9;border:1px solid #dbe3ee;width:64px;min-width:0;font-weight:800;line-height:1.2;text-align:center;color:inherit;font-variant-numeric:tabular-nums}
+.clock-digits .timer-digit:disabled{opacity:.5}
 .clock-digits > span{font-size:32px}
 .timer-duration{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;border-top:1px solid #e2e8f0;padding-top:9px;margin-bottom:12px}
 .duration-digits{display:flex;align-items:center;gap:3px;font-variant-numeric:tabular-nums}
-.duration-digits .timer-digit{padding:6px 9px;background:#f1f5f9;border:1px solid #dbe3ee;min-width:38px}
+.duration-digits .timer-digit{padding:6px 4px;background:#f1f5f9;border:1px solid #dbe3ee;width:44px;text-align:center;color:inherit;font-weight:600;font-variant-numeric:tabular-nums}
+.duration-digits .timer-digit:disabled{opacity:.5}
 .timer-stepper{display:flex;align-items:center;gap:3px;min-width:0}
 .timer-arrows{display:flex;flex-direction:column;gap:3px}
 .timer-step{display:flex;align-items:center;justify-content:center;width:27px;height:25px;padding:0;border:1px solid #dbe3ee;border-radius:5px;background:#e8eef6;color:#123b63;font-size:13px;line-height:1;touch-action:manipulation}
 .timer-step[data-timer-step="up"]::before{content:"▲"}
 .timer-step[data-timer-step="down"]::before{content:"▼"}
-.duration-digits .timer-step{width:23px;height:20px;font-size:11px}
 #timerAdjustment{font-size:12px;color:#b45309;margin:7px 0 0;line-height:1.4}
-.timer-play-controls,.timer-picker-actions,.timer-picker-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.timer-play-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .timer-play-controls button{font-size:13px;padding:10px 4px}
 .timer-reset{margin-top:7px;width:100%;font-size:12px;background:#f1f5f9;padding:8px}
 #matchTimerCard button:disabled{opacity:.5;cursor:default;transform:none}
-.timer-picker{width:min(94vw,440px);max-height:90vh;border:1px solid #cbd5e1;border-radius:16px;padding:16px;color:#172033;box-shadow:0 20px 55px #0003}
-.timer-picker::backdrop{background:rgba(15,23,42,.5)}
-.timer-picker-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:6px}
-.timer-picker-head h2{margin:0}
-.timer-picker-head button{padding:4px 10px;font-size:20px}
-.timer-picker-tabs{margin-bottom:12px}
-.timer-picker-tabs button.selected,.timer-number-grid button.selected{background:#1769aa;color:white}
-.timer-number-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;max-height:52vh;overflow:auto;padding:2px}
-.timer-number-grid button{padding:9px 0;min-height:39px;font-variant-numeric:tabular-nums;font-size:14px;background:#eef2f7}
-.timer-picker-actions{margin-top:14px}
-#timerPickError{color:#b91c1c;font-size:13px;margin:8px 0 0}
 
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:left;padding:9px 5px;border-bottom:1px solid #e2e8f0}
@@ -133,10 +123,10 @@ main > section:has(#realGoal) {
 <h2>③ 試合タイマー</h2>
 <div class="timer-label">経過時間 <span id="timerStatus" role="status">一時停止中</span></div>
 <div class="timer clock-digits" id="timer" aria-label="経過時間">
-  <div class="timer-stepper"><button class="timer-digit" id="elapsedMinute" type="button" onclick="openTimerPicker('elapsed','min')" aria-label="経過時間の分">00</button><div class="timer-arrows"><button type="button" class="timer-step" data-timer-step="up" onclick="stepTimer('elapsed','min',1)" aria-label="経過時間の分を1増やす"></button><button type="button" class="timer-step" data-timer-step="down" onclick="stepTimer('elapsed','min',-1)" aria-label="経過時間の分を1減らす"></button></div></div><span>:</span><div class="timer-stepper"><button class="timer-digit" id="elapsedSecond" type="button" onclick="openTimerPicker('elapsed','sec')" aria-label="経過時間の秒">00</button><div class="timer-arrows"><button type="button" class="timer-step" data-timer-step="up" onclick="stepTimer('elapsed','sec',1)" aria-label="経過時間の秒を1増やす"></button><button type="button" class="timer-step" data-timer-step="down" onclick="stepTimer('elapsed','sec',-1)" aria-label="経過時間の秒を1減らす"></button></div></div>
+  <div class="timer-stepper"><input class="timer-digit" id="elapsedMinute" type="text" inputmode="numeric" maxlength="2" value="00" aria-label="経過時間の分" autocomplete="off"><div class="timer-arrows"><button type="button" class="timer-step" data-timer-step="up" onclick="stepTimer('elapsed','min',1)" aria-label="経過時間の分を1増やす"></button><button type="button" class="timer-step" data-timer-step="down" onclick="stepTimer('elapsed','min',-1)" aria-label="経過時間の分を1減らす"></button></div></div><span>:</span><div class="timer-stepper"><input class="timer-digit" id="elapsedSecond" type="text" inputmode="numeric" maxlength="2" value="00" aria-label="経過時間の秒" autocomplete="off"><div class="timer-arrows"><button type="button" class="timer-step" data-timer-step="up" onclick="stepTimer('elapsed','sec',1)" aria-label="経過時間の秒を1増やす"></button><button type="button" class="timer-step" data-timer-step="down" onclick="stepTimer('elapsed','sec',-1)" aria-label="経過時間の秒を1減らす"></button></div></div>
 </div>
 <div class="timer-duration">
-  <span>試合時間</span><div class="duration-digits"><div class="timer-stepper"><button class="timer-digit" id="durationMinute" type="button" onclick="openTimerPicker('duration','min')" aria-label="試合時間の分">30</button><div class="timer-arrows"><button type="button" class="timer-step" data-timer-step="up" onclick="stepTimer('duration','min',1)" aria-label="試合時間の分を1増やす"></button><button type="button" class="timer-step" data-timer-step="down" onclick="stepTimer('duration','min',-1)" aria-label="試合時間の分を1減らす"></button></div></div><span>:</span><div class="timer-stepper"><button class="timer-digit" id="durationSecond" type="button" onclick="openTimerPicker('duration','sec')" aria-label="試合時間の秒">00</button><div class="timer-arrows"><button type="button" class="timer-step" data-timer-step="up" onclick="stepTimer('duration','sec',1)" aria-label="試合時間の秒を1増やす"></button><button type="button" class="timer-step" data-timer-step="down" onclick="stepTimer('duration','sec',-1)" aria-label="試合時間の秒を1減らす"></button></div></div></div>
+  <span>試合時間</span><div class="duration-digits" id="durationInputs"><input class="timer-digit" id="durationMinute" type="text" inputmode="numeric" maxlength="2" value="30" aria-label="試合時間の分" autocomplete="off"><span>:</span><input class="timer-digit" id="durationSecond" type="text" inputmode="numeric" maxlength="2" value="00" aria-label="試合時間の秒" autocomplete="off"></div>
 </div>
 <div class="timer-play-controls">
 <button class="primary" type="button" id="timerPlay" onclick="startTimer()">▶ 再生</button>
@@ -145,13 +135,6 @@ main > section:has(#realGoal) {
 <button type="button" class="timer-reset" onclick="resetTimer()">↺ 00:00に戻す</button>
 <p id="timerAdjustment" role="status" hidden></p>
 </section>
-<dialog id="timerPicker" class="timer-picker" aria-labelledby="timerPickerTitle">
-  <div class="timer-picker-head"><h2 id="timerPickerTitle">時間設定</h2><button type="button" aria-label="閉じる" onclick="closeTimerPicker()">×</button></div>
-  <div class="timer-picker-tabs"><button type="button" id="pickMin" onclick="switchTimerField('min')">分 00</button><button type="button" id="pickSec" onclick="switchTimerField('sec')">秒 00</button></div>
-  <div id="timerNumberGrid" class="timer-number-grid" aria-label="数字を選択"></div>
-  <p id="timerPickError" role="alert" hidden></p>
-  <div class="timer-picker-actions"><button type="button" onclick="closeTimerPicker()">キャンセル</button><button type="button" class="primary" onclick="applyTimerPicker()">設定</button></div>
-</dialog>
 
 <section class="card" id="matchScoreCard">
 <h2>② 試合スコア</h2>
@@ -450,7 +433,7 @@ main > section:has(#realGoal) {
 const state={players:[],events:[],our:0,opp:0,remaining:1800,running:false};
 let tick=null;
 let matchDuration=1800;
-let timerStartAt=0,timerStartRemainingMs=1800000,timerFractionMs=0,timerDraft=null,timerFocus=null;
+let timerStartAt=0,timerStartRemainingMs=1800000,timerFractionMs=0;
 let shotType='goal';
 let shotPoints=[];
 const names={goal:'シュート成功',save:'シュート失敗・GKセーブ',miss:'シュートミス',assist:'アシスト',steal:'スティール',turnover:'ミス・ターンオーバー',block:'ブロック',seven:'7mスロー獲得',penalty:'罰則',push:'押し込み',teamTurnover:'チームミス',timeout:'タイムアウト'};
@@ -545,10 +528,9 @@ function syncTimerClock(){
 }
 function saveTimerState(){if(window.HBLink?.ready())window.HBLink.saveTimer?.()}
 function updateTimer(){
- const [m,s]=timerParts(matchDuration-state.remaining);
- const [dm,ds]=timerParts(matchDuration);
- $('elapsedMinute').textContent=twoDigits(m);$('elapsedSecond').textContent=twoDigits(s);
- $('durationMinute').textContent=twoDigits(dm);$('durationSecond').textContent=twoDigits(ds);
+ for(const target of ['elapsed','duration']){
+  if(state.running||!timerInputFields(target).includes(document.activeElement))writeTimerInputs(target);
+ }
  $('timerPlay').disabled=state.running||state.remaining<=0;
  $('timerPause').disabled=!state.running;
  for(const id of ['elapsedMinute','elapsedSecond','durationMinute','durationSecond'])$(id).disabled=state.running;
@@ -557,7 +539,10 @@ function updateTimer(){
  if($('timerStatus').textContent!==label)$('timerStatus').textContent=label;
 }
 function startTimer(){
- if(state.running||state.remaining<=0)return;
+ if(state.running)return;
+ const editing=['elapsed','duration'].find(t=>timerInputFields(t).includes(document.activeElement));
+ if(editing){const valid=commitTimerInputs(editing);document.activeElement.blur();if(!valid)return;}
+ if(state.remaining<=0)return;
  showTimerAdjustment('');
  timerStartAt=Date.now();timerStartRemainingMs=state.remaining*1000-timerFractionMs;state.running=true;
  tick=setInterval(()=>{syncTimerClock();if(state.remaining<=0)pauseTimer();else updateTimer()},200);
@@ -571,35 +556,6 @@ function pauseTimer(){
 function resetTimer(){
  pauseTimer();state.remaining=matchDuration;timerFractionMs=0;showTimerAdjustment('');updateTimer();saveTimerState();
 }
-function openTimerPicker(target,field){
- if(state.running)return;
- showTimerAdjustment('');
- const total=target==='duration'?matchDuration:matchDuration-state.remaining;
- const [m,s]=timerParts(total);timerDraft={target,field,min:m,sec:s};
- timerFocus=document.activeElement;
- $('timerPickerTitle').textContent=target==='duration'?'試合時間の設定':'経過時間の修正';
- $('timerPickError').hidden=true;renderTimerPicker();
- $('timerPicker').showModal();
-}
-function switchTimerField(field){if(!timerDraft)return;timerDraft.field=field;renderTimerPicker()}
-function renderTimerPicker(){
- if(!timerDraft)return;
- const d=timerDraft;
- for(const [id,key,label] of [['pickMin','min','分'],['pickSec','sec','秒']]){
-  const b=$(id);b.textContent=label+' '+twoDigits(d[key]);b.classList.toggle('selected',d.field===key);b.setAttribute('aria-pressed',String(d.field===key));
- }
- const grid=$('timerNumberGrid');grid.replaceChildren();
- for(let n=0;n<60;n++){
-  const b=document.createElement('button');b.type='button';b.textContent=twoDigits(n);
-  b.setAttribute('aria-label',n+(d.field==='min'?'分':'秒'));
-  b.setAttribute('aria-pressed',String(n===d[d.field]));
-  if(n===d[d.field])b.classList.add('selected');
-  b.onclick=()=>{d[d.field]=n;$('timerPickError').hidden=true;renderTimerPicker();grid.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true})};grid.appendChild(b);
- }
- grid.setAttribute('aria-label',d.field==='min'?'分を選択':'秒を選択');
-}
-function closeTimerPicker(){if($('timerPicker').open)$('timerPicker').close();timerDraft=null;timerFocus?.focus()}
-$('timerPicker').addEventListener('cancel',()=>{timerDraft=null;timerFocus?.focus()});
 function showTimerAdjustment(msg){
  const hint=$('timerAdjustment');hint.textContent=msg;hint.hidden=!msg;
 }
@@ -615,20 +571,41 @@ function assignTimerValue(target,value){
  }
  return '';
 }
+function timerInputFields(target){return [$(''+target+'Minute'),$(''+target+'Second')]}
+function writeTimerInputs(target){
+ const [minute,second]=timerInputFields(target);
+ const [m,s]=timerParts(target==='duration'?matchDuration:matchDuration-state.remaining);
+ minute.value=twoDigits(m);second.value=twoDigits(s);
+}
+function commitTimerInputs(target){
+ if(state.running)return false;
+ const [minute,second]=timerInputFields(target);
+ const m=minute.value.trim(),s=second.value.trim();
+ const valid=v=>/^\d{1,2}$/.test(v)&&Number(v)<=59;
+ const previous=target==='duration'?matchDuration:matchDuration-state.remaining;
+ const value=Number(m)*60+Number(s);
+ const error=!valid(m)||!valid(s)?'分・秒は00〜59で入力してください。':value===previous?'':assignTimerValue(target,value);
+ writeTimerInputs(target);
+ if(value!==previous||error)showTimerAdjustment(error);
+ updateTimer();
+ if(!error&&value!==previous)saveTimerState();
+ return !error;
+}
+for(const target of ['elapsed','duration']){
+ const fields=timerInputFields(target);
+ for(const input of fields){
+  input.addEventListener('focus',e=>e.target.select());
+  input.addEventListener('focusout',e=>{if(!fields.includes(e.relatedTarget))commitTimerInputs(target)});
+  input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}});
+ }
+}
 function stepTimer(target,field,delta){
  if(state.running)return;
+ if(timerInputFields(target).includes(document.activeElement)&&!commitTimerInputs(target))return;
  const [m,s]=timerParts(target==='duration'?matchDuration:matchDuration-state.remaining);
  const value=field==='min'?((m+delta+60)%60)*60+s:m*60+(s+delta+60)%60;
  const error=assignTimerValue(target,value);showTimerAdjustment(error);
- if(!error){updateTimer();saveTimerState()}
-}
-function applyTimerPicker(){
- if(!timerDraft)return;
- const d=timerDraft,value=d.min*60+d.sec;
- const error=msg=>{$('timerPickError').textContent=msg;$('timerPickError').hidden=false};
- if(!Number.isInteger(value)||d.min<0||d.min>59||d.sec<0||d.sec>59)return error('00〜59の分・秒を選んでください。');
- const msg=assignTimerValue(d.target,value);if(msg)return error(msg);
- closeTimerPicker();showTimerAdjustment('');updateTimer();saveTimerState();
+ if(!error){writeTimerInputs(target);updateTimer();saveTimerState()}
 }
 window.addEventListener('pagehide',()=>{if(state.running){syncTimerClock();saveTimerState()}});
 $('court')?.addEventListener('click',ev=>{
