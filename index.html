@@ -48,6 +48,44 @@ main {
 main > section:has(#realGoal) {
   order: -1;
 }
+
+/* ゴールと試合スコアを横並び。狭い画面では従来の縦並びを維持。 */
+@media (min-width: 1000px) {
+  main {
+    max-width: 1200px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(242px, 286px);
+    column-gap: 14px;
+    align-items: start;
+  }
+  main > section {
+    grid-column: 1 / -1;
+    width: 100%;
+    max-width: 872px;
+    min-width: 0;
+    justify-self: center;
+  }
+  main > section:has(#realGoal) {
+    grid-column: 1;
+    grid-row: 1;
+    max-width: none;
+  }
+  #matchScoreCard {
+    grid-column: 2;
+    grid-row: 1;
+    max-width: none;
+    align-self: start;
+  }
+  #matchScoreCard .score-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  #matchScoreCard .score-controls button {
+    font-size: 13px;
+    padding: 10px 5px;
+  }
+}
 </style>
 </head>
 <body>
@@ -58,7 +96,7 @@ main > section:has(#realGoal) {
 <main>
 
 
-<section class="card">
+<section class="card" id="matchScoreCard">
 <h2>② 試合スコア</h2>
 <div class="row" style="justify-content:center">
 <div style="text-align:center;flex:1">
@@ -69,7 +107,7 @@ main > section:has(#realGoal) {
 <div>相手チーム</div><div class="score" id="oppScore">0</div>
 </div>
 </div>
-<div class="row" style="justify-content:center">
+<div class="row score-controls" style="justify-content:center">
 <button class="primary" onclick="adjustScore('our',1)">自チーム +1</button>
 <button onclick="adjustScore('our',-1)">自チーム −1</button>
 <button onclick="adjustScore('opp',1)">相手 +1</button>
