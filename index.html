@@ -146,6 +146,15 @@ main {
 #playerStatsCard .team-stats td{height:26px;box-sizing:border-box}
 #history{max-height:clamp(320px,55vh,650px);overflow-y:auto}
 @media(min-width:1000px){#history{max-height:clamp(340px,60vh,720px)}}
+#history{padding-left:0}
+#history table{font-size:11px;table-layout:fixed}
+#history th,#history td{padding:6px 2px;text-align:left;overflow-wrap:anywhere}
+#history th{position:sticky;top:0;background:#f1f5f9;z-index:1}
+#history th:nth-child(1){width:19%}
+#history th:nth-child(2){width:17%}
+#history th:nth-child(3){width:28%}
+#history td:nth-child(2){font-variant-numeric:tabular-nums;white-space:nowrap}
+#history tbody tr:nth-child(even){background:#f8fafc}
 </style>
 </head>
 <body>
@@ -298,7 +307,7 @@ main {
 <button onclick="exportCSV()">CSV出力</button>
 <button onclick="resetMatch()" class="danger">試合記録をリセット</button>
 </div>
-<ol id="history"><li class="small">まだ記録がありません。</li></ol>
+<div id="history" tabindex="0" aria-label="試合履歴"><table><thead><tr><th>試合期</th><th>時間</th><th>選手</th><th>プレー</th></tr></thead><tbody id="historyRows"></tbody></table></div>
 </section>
 <section class="card" id="playerStatsCard">
 <h2>⑨ 選手別スタッツ</h2>
@@ -515,7 +524,8 @@ function adjustScore(team,amount){
  if(window.HBLink){alert('連携中は選手のゴール記録、または記録用紙から得点を変更してください。');return;}
  if(team==='our')state.our=Math.max(0,state.our+amount);
  else state.opp=Math.max(0,state.opp+amount);
- state.events.push({type:'score',period:Number($('reportPeriod').value),team,amount,description:(team==='our'?'自チーム':'相手チーム')+'スコア '+(amount>0?'+':'')+amount,time:formatTime()});
+ syncTimerClock();
+ state.events.push({type:'score',period:Number($('reportPeriod').value),elapsedSeconds:Math.max(0,matchDuration-state.remaining),team,amount,description:(team==='our'?'自チーム':'相手チーム')+'スコア '+(amount>0?'+':'')+amount,time:formatTime()});
  render();
 }
 function renderStats(){
@@ -533,12 +543,17 @@ function renderStats(){
  }
 }
 function renderHistory(){
- $('history').innerHTML=state.events.length?state.events.slice().reverse().slice(0,100).map(e=>{
- let desc=e.description||`${e.playerName}：${penaltyDisplay(e.penaltyLabel)||names[e.type]||e.type}${['turnover','teamTurnover'].includes(e.type)&&e.missCategory?'（'+e.missCategory+'）':''}`;
- if(e.type==='score')desc=e.description;
- if(e.type==='shot')desc=`${e.playerName}：位置記録（${e.shotType==='goal'?'成功':'失敗'}）`;
- return `<li>${esc(e.time)}　${esc(desc)}</li>`;
- }).join(''):'<li class="small">まだ記録がありません。</li>';
+ const periods=['前半','後半','第1延前','第1延後','第2延前','第2延後','7m TC'];
+ $('historyRows').innerHTML=state.events.length?state.events.slice().reverse().slice(0,100).map(e=>{
+ const seconds=e.elapsedSeconds;
+ const time=Number.isFinite(seconds)?timerParts(seconds).map(twoDigits).join(':'):'—';
+ const period=periods[Number(e.period)-1]||'—';
+ const team=e.playerTeam==='B'||e.team==='opp'?'B':e.playerTeam==='A'||e.team==='our'?'A':'';
+ const player=[team,e.playerNumber!=null?'#'+e.playerNumber:'',e.playerNumber!=null?String(e.playerName||'').trim().split(/\s+/)[0]:''].filter(Boolean).join(' ')||'—';
+ let desc=e.description||((penaltyDisplay(e.penaltyLabel)||names[e.type]||e.type)+(['turnover','teamTurnover'].includes(e.type)&&e.missCategory?'（'+e.missCategory+'）':''));
+ if(e.type==='shot')desc='位置記録（'+(e.shotType==='goal'?'成功':'失敗')+'）';
+ return `<tr><td>${esc(period)}</td><td>${esc(time)}</td><td>${esc(player)}</td><td>${esc(desc)}</td></tr>`;
+ }).join(''):'<tr><td colspan="4" class="small">まだ記録がありません。</td></tr>';
 }
 function syncReportChoices(){
  for(const group of document.querySelectorAll('[data-report-select]')){
