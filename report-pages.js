@@ -5,7 +5,8 @@ const key='handball-reports-v1';
 const outcomes=new Set(['goal','save','miss']);
 const names={goal:'得点',save:'GKセーブ',miss:'シュートミス',assist:'アシスト',steal:'スティール',turnover:'ミス',teamTurnover:'チームミス',timeout:'タイムアウト',block:'ブロック',seven:'PT獲得',penalty:'罰則',push:'押し込み',shot:'位置記録'};
 const eventsOf=s=>(Array.isArray(s.events)?s.events:[]).filter(e=>e&&['A','B'].includes(e.playerTeam)&&e.type&&e.type!=='timeout');
-const isTurnover=e=>e.type==='turnover'||e.type==='teamTurnover';
+const isTurnover=e=>['turnover','teamTurnover','push'].includes(e.type);
+const missLabel=e=>e.type==='push'?'押し込み':e.missCategory||'ミス';
 const countsAttack=e=>outcomes.has(e.type)||isTurnover(e);
 const periodLabels=["前半","後半","第1延長前半","第1延長後半","第2延長前半","第2延長後半","7mTC"];
 const period=e=>[1,2,3,4,5,6,7].includes(Number(e.period))?Number(e.period):1;
@@ -20,7 +21,6 @@ function timelineRow(e){
  const b=e.playerTeam==='B',cat=category(e);
  if(e.type==='penalty')return b?39:4;
  if(isTurnover(e))return e.attack==='速攻'?(b?29:13):(b?30:14);
- if(e.type==='push')return b?30:14;
  if(e.type==='seven')return b?38:6;
  if(!outcomes.has(e.type))return b?32:12;
  if(e.type==='goal'){const a={PT:6,'速攻':7,'ロング':8,'カットイン':9,'サイド':10,'ポスト':11};let r=a[cat]||12;return b?44-r:r;}
@@ -39,7 +39,7 @@ function normalizeTimeline(t,s,p,windowStart=0){
   const min=Math.floor(seconds/60),a=H.addr(r,4+min),cat=category(e);
   let label=e.type==='teamTurnover'?'チーム':String(e.playerNumber??'–');
   
-  if(isTurnover(e))label+=' '+(e.missCategory||'ミス');
+  if(isTurnover(e))label+=' '+missLabel(e);
   else if(e.type==='penalty')label+=' '+(e.penaltyLabel||'罰則');
   else if(!outcomes.has(e.type))label+=' '+(names[e.type]||e.type);
   else if(e.type==='save')label+=' GK';
@@ -85,9 +85,10 @@ function summarize(t,s,team){
  const columns={ポスト:['C','E'],サイド:['F','H'],ロング:['I','K'],カットイン:['L','N'],REB:['O','Q'],速攻:['R','T'],PT:['Z','AB']};
  for(let j=0;j<20;j++){const player=players[j];if(!player)continue;const r=j+16;cell(t,'A'+r,clean(player.number));cell(t,'B'+r,clean(player.name));const q=ev.filter(e=>!['teamTurnover','timeout'].includes(e.type)&&e.playerNumber!=null&&String(e.playerNumber)===String(player.number)),shots=q.filter(e=>outcomes.has(e.type));
   for(const [k,[a,b]] of Object.entries(columns)){const f=shots.filter(e=>category(e)===k);if(f.length){cell(t,a+r,f.length);cell(t,b+r,sum(f,goal))}}
-  const missed=q.filter(e=>e.type==='turnover'||e.type==='push'),col=e=>e.missCategory==='ライン'?'AE':e.missCategory==='オーバー'?'AF':['パス','キャッチ'].includes(e.missCategory)?'AG':'AH';
-  for(let c of ['AE','AF','AG','AH']){let n=sum(missed,e=>e.type==='turnover'&&col(e)===c);if(n)cell(t,c+r,n)}
-  for(let [c,n] of [['Y',sum(q,e=>e.type==='seven')],['AI',sum(q,e=>e.type==='push')],['AJ',sum(q,e=>e.type==='penalty'&&e.penaltyLabel==='警告'&&period(e)===1)],['AK',sum(q,e=>e.type==='penalty'&&e.penaltyLabel==='警告'&&period(e)===2)],['AL',sum(q,e=>e.type==='penalty'&&e.penaltyLabel==='退場'&&period(e)===1)],['AM',sum(q,e=>e.type==='penalty'&&e.penaltyLabel==='退場'&&period(e)===2)]])if(n)cell(t,c+r,n);
+  const missed=q.filter(isTurnover),col=e=>missLabel(e)==='押し込み'?'AI':['ライン','ラインクロス'].includes(missLabel(e))?'AE':['オーバー','オーバーステップ','オーバータイム'].includes(missLabel(e))?'AF':['パス','キャッチ'].includes(missLabel(e))?'AG':'AH';
+  for(let c of ['AE','AF','AG','AH','AI']){let n=sum(missed,e=>col(e)===c);if(n)cell(t,c+r,n)}
+  if(missed.length)cell(t,'AD'+r,missed.length);
+  for(let [c,n] of [['Y',sum(q,e=>e.type==='seven')],['AJ',sum(q,e=>e.type==='penalty'&&e.penaltyLabel==='警告'&&period(e)===1)],['AK',sum(q,e=>e.type==='penalty'&&e.penaltyLabel==='警告'&&period(e)===2)],['AL',sum(q,e=>e.type==='penalty'&&e.penaltyLabel==='退場'&&period(e)===1)],['AM',sum(q,e=>e.type==='penalty'&&e.penaltyLabel==='退場'&&period(e)===2)]])if(n)cell(t,c+r,n);
  }
  const faced=eventsOf(s).filter(e=>e.playerTeam!==team&&['goal','save'].includes(e.type));
  return {records:ev,extraPeriods,unclassified:sum(sh,e=>!Object.hasOwn(columns,category(e))),teamMisses,attacks:sum(ev,countsAttack),saves:sum(faced,e=>e.type==='save'),onTarget:faced.length,ownSaved:sum(sh,e=>e.type==='save'),ownMiss:sum(sh,e=>e.type==='miss'),disqualifications:sum(ev,e=>e.type==='penalty'&&String(e.penaltyLabel||'').startsWith('失格'))};
@@ -126,7 +127,7 @@ function drawLines(table,panel,lines){
 function detail(records){
  if(mode!=='timeline'){$('details').replaceChildren();return}
  const table=document.createElement('table');table.className='eventlog';let head=document.createElement('tr');for(let v of ['時間','チーム','背番号','選手','結果','攻撃','分類','地点','コース']){let th=document.createElement('th');th.textContent=v;head.append(th)}table.append(head);
- for(let e of records){let tr=document.createElement('tr');for(let v of [mmss(e),e.playerTeam,e.playerNumber,e.playerName,e.penaltyLabel||names[e.type]||e.type,e.attack,isTurnover(e)?e.missCategory:category(e),e.shotOrigin?(e.shotOrigin+(e.shotDistance?'（'+e.shotDistance+'）':'')):'',e.shotPosition?(e.shotPosition+(e.shotZone?'（'+e.shotZone+'番）':'')):(e.shotZone||'')]){let td=document.createElement('td');td.textContent=clean(v);tr.append(td)}table.append(tr)}$('details').replaceChildren(table)
+ for(let e of records){let tr=document.createElement('tr');for(let v of [mmss(e),e.playerTeam,e.playerNumber,e.playerName,e.penaltyLabel||names[e.type]||e.type,e.attack,isTurnover(e)?missLabel(e):category(e),e.shotOrigin?(e.shotOrigin+(e.shotDistance?'（'+e.shotDistance+'）':'')):'',e.shotPosition?(e.shotPosition+(e.shotZone?'（'+e.shotZone+'番）':'')):(e.shotZone||'')]){let td=document.createElement('td');td.textContent=clean(v);tr.append(td)}table.append(tr)}$('details').replaceChildren(table)
 }
 function render(){if(!template)return;const s=read(),t=JSON.parse(JSON.stringify(template)),f=$('filter').value;
  let start=0;

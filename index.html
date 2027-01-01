@@ -207,10 +207,9 @@ main {
   <select id="reportAttack" hidden aria-label="攻撃"><option>セット</option><option>速攻</option></select>
   <div class="report-choice-buttons"><button type="button" data-value="セット" aria-pressed="true" class="report-choice-selected">セット</button><button type="button" data-value="速攻" aria-pressed="false">速攻</button></div>
 </div>
-<div class="report-choice-group" role="group" aria-labelledby="reportMissLabel" data-report-select="reportMiss">
+<div class="report-choice-group" role="group" aria-labelledby="reportMissLabel">
   <div id="reportMissLabel" class="report-choice-label">ミス分類</div>
-  <select id="reportMiss" hidden aria-label="ミス分類"><option>その他</option><option>ライン</option><option>オーバー</option><option>パス</option><option>キャッチ</option><option>ダブル</option><option>チャージ</option><option>キック</option><option>ブロック</option><option>スロー</option></select>
-  <div class="report-choice-buttons"><button type="button" data-value="その他" aria-pressed="true" class="report-choice-selected">その他</button><button type="button" data-value="ライン" aria-pressed="false">ライン</button><button type="button" data-value="オーバー" aria-pressed="false">オーバー</button><button type="button" data-value="パス" aria-pressed="false">パス</button><button type="button" data-value="キャッチ" aria-pressed="false">キャッチ</button><button type="button" data-value="ダブル" aria-pressed="false">ダブル</button><button type="button" data-value="チャージ" aria-pressed="false">チャージ</button><button type="button" data-value="キック" aria-pressed="false">キック</button><button type="button" data-value="ブロック" aria-pressed="false">ブロック</button><button type="button" data-value="スロー" aria-pressed="false">スロー</button></div>
+  <div class="report-choice-buttons"><button type="button" onclick="record('turnover',{missCategory:'パス'})">パス</button><button type="button" onclick="record('turnover',{missCategory:'キャッチ'})">キャッチ</button><button type="button" onclick="record('turnover',{missCategory:'ラインクロス'})">ラインクロス</button><button type="button" onclick="record('turnover',{missCategory:'オーバーステップ'})">オーバーステップ</button><button type="button" onclick="record('turnover',{missCategory:'オーバータイム'})">オーバータイム</button><button type="button" onclick="record('turnover',{missCategory:'イリーガルドリブル'})">イリーガルドリブル</button><button type="button" onclick="record('turnover',{missCategory:'キック'})">キック</button><button type="button" onclick="record('turnover',{missCategory:'ブロッキング'})">ブロッキング</button><button type="button" onclick="record('turnover',{missCategory:'スロー'})">スロー</button><button type="button" onclick="record('turnover',{missCategory:'押し込み'})">押し込み</button></div>
 </div>
 </div><div class="actions">
 <div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid #dbe4ef;padding-top:8px">
@@ -471,7 +470,7 @@ function record(type,extra={}){
  const player=teamEvent?{name:extra.playerTeam+'チーム',number:null,team:extra.playerTeam,stats:{}}:state.players.find(p=>p.id===id);
  if(!player){alert('先に選手を選択してね');return false}
  syncTimerClock();
- const e={period:Number($('reportPeriod').value),attack:$('reportAttack').value,shotCategory:$('reportShot').value||'未分類',missCategory:$('reportMiss').value,id:Date.now()+Math.random(),type,playerId:teamEvent?null:id,playerName:player.name,playerNumber:player.number,playerTeam:player.team||'A',elapsedSeconds:Math.max(0,matchDuration-state.remaining),time:formatTime(),...extra};
+ const e={period:Number($('reportPeriod').value),attack:$('reportAttack').value,shotCategory:$('reportShot').value||'未分類',missCategory:'',id:Date.now()+Math.random(),type,playerId:teamEvent?null:id,playerName:player.name,playerNumber:player.number,playerTeam:player.team||'A',elapsedSeconds:Math.max(0,matchDuration-state.remaining),time:formatTime(),...extra};
  if(type==='teamTurnover')e.missCategory=$('teamMissReason').value;
  if(window.HBLink&&!window.HBLink.add(e))return false;
  state.events.push(e);
@@ -501,7 +500,7 @@ function renderStats(){
 }
 function renderHistory(){
  $('history').innerHTML=state.events.length?state.events.slice().reverse().slice(0,100).map(e=>{
- let desc=e.description||`${e.playerName}：${e.penaltyLabel||names[e.type]||e.type}${e.type==='teamTurnover'?'（'+e.missCategory+'）':''}`;
+ let desc=e.description||`${e.playerName}：${e.penaltyLabel||names[e.type]||e.type}${['turnover','teamTurnover'].includes(e.type)&&e.missCategory?'（'+e.missCategory+'）':''}`;
  if(e.type==='score')desc=e.description;
  if(e.type==='shot')desc=`${e.playerName}：位置記録（${e.shotType==='goal'?'成功':'失敗'}）`;
  return `<li>${esc(e.time)}　${esc(desc)}</li>`;
