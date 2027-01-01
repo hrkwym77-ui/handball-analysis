@@ -59,6 +59,7 @@ th{color:#64748b}
 .statbox strong{display:block;font-size:23px}
 #history{padding-left:22px;max-height:360px;overflow-y:auto;overflow-wrap:anywhere;margin-bottom:0;overscroll-behavior:contain}
 #history li{margin:8px 0}
+#ranking{max-height:280px;overflow-y:auto;overflow-wrap:anywhere;overscroll-behavior:contain;line-height:1.8}
 @media(min-width:650px){.actions{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* ゴールを上部中央に移動 */
 main {
@@ -210,7 +211,7 @@ main {
 </section>
 </div>
 
-<aside id="matchSidebar" aria-label="試合時間、スコア、履歴、選手別スタッツ">
+<aside id="matchSidebar" aria-label="試合時間、スコア、履歴、選手別スタッツ、得点ランキング">
 <section class="card" id="matchTimerCard">
 <h2>③ 試合タイマー</h2>
 <div class="timer-label">経過時間 <span id="timerStatus" role="status">一時停止中</span></div>
@@ -262,6 +263,10 @@ main {
 <tbody id="stats"></tbody>
 </table>
 </div>
+</section>
+<section class="card" id="rankingCard">
+<h2>⑦ 得点ランキング</h2>
+<div id="ranking" class="small" tabindex="0" aria-label="得点ランキングの一覧">まだ記録がありません。</div>
 </section>
 </aside>
 
@@ -419,11 +424,6 @@ main {
 
 })();
 </script>
-
-<section class="card">
-<h2>⑦ 得点ランキング</h2>
-<div id="ranking" class="small">まだ記録がありません。</div>
-</section>
 
 </main>
 <script>
