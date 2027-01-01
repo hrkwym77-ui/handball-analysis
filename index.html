@@ -123,12 +123,18 @@ main {
   #playerStatsCard th,#playerStatsCard td{padding:7px 5px;white-space:nowrap}
   #playerStatsCard th{position:sticky;top:0;background:white;z-index:1}
 }
+.team-stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.team-stats{min-width:0}
+.team-stats h3{font-size:13px;margin:0 0 6px;padding:7px 5px;border-radius:6px;background:#e6f4ed;text-align:center;overflow-wrap:anywhere}
+.team-stats:nth-child(2) h3{background:#e7f3ff}
+#playerStatsCard .team-stats table{min-width:310px;font-size:12px}
+#playerStatsCard .team-stats th,#playerStatsCard .team-stats td{white-space:nowrap;padding:7px 4px}
 </style>
 </head>
 <body>
 <header>
 <h1>🤾 ハンドボール分析</h1>
-<div class="small" style="color:#dbeafe">試合記録・シュート分析・選手ランキング</div>
+<div class="small" style="color:#dbeafe">試合記録・シュート分析・選手別スタッツ</div>
 <nav style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px"><button id="editRoster" type="button" style="background:white;color:#123b63;padding:8px 14px;border-radius:8px;font-weight:bold">① 選手・試合登録</button><a href="timeline.html" target="_blank" rel="noopener" style="background:white;color:#123b63;padding:8px 14px;border-radius:8px;font-weight:bold;text-decoration:none">⑦ ランニングスコア</a><a href="summary.html" target="_blank" rel="noopener" style="background:white;color:#123b63;padding:8px 14px;border-radius:8px;font-weight:bold;text-decoration:none">⑧ 集計</a></nav></header>
 <main>
 
@@ -231,7 +237,7 @@ main {
 </section>
 </div>
 
-<aside id="matchSidebar" aria-label="試合時間、スコア、履歴、選手別スタッツ、得点ランキング">
+<aside id="matchSidebar" aria-label="試合時間、スコア、履歴、選手別スタッツ">
 <section class="card" id="matchTimerCard">
 <h2>② 試合タイマー</h2>
 <div class="report-choice-group timer-period" role="group" aria-labelledby="reportPeriodLabel" data-report-select="reportPeriod">
@@ -284,18 +290,10 @@ main {
 <div class="statbox"><strong id="totalGoals">0</strong><span class="small">得点</span></div>
 <div class="statbox"><strong id="totalRate">0%</strong><span class="small">成功率</span></div>
 </div>
-<div class="scroll" style="margin-top:12px" tabindex="0" aria-label="選手別スタッツの一覧">
-<table>
-<thead><tr><th>選手</th><th>得点</th><th>試投</th><th>成功率</th><th>アシスト</th><th>ミス</th></tr></thead>
-<tbody id="stats"></tbody>
-</table>
-</div>
-</section>
-<section class="card" id="rankingCard">
-<h2>⑩ ランキング</h2>
-<div id="ranking" class="small" tabindex="0" aria-label="得点ランキングの一覧">まだ記録がありません。</div>
+<div class="team-stats-grid"><div class="team-stats"><h3 id="statsTitleA">Aチーム</h3><div class="scroll" tabindex="0" aria-label="Aチームの選手別スタッツ"><table><thead><tr><th>選手</th><th>得点</th><th>試投</th><th>成功率</th><th>アシスト</th><th>ミス</th></tr></thead><tbody id="statsA"></tbody></table></div></div><div class="team-stats"><h3 id="statsTitleB">Bチーム</h3><div class="scroll" tabindex="0" aria-label="Bチームの選手別スタッツ"><table><thead><tr><th>選手</th><th>得点</th><th>試投</th><th>成功率</th><th>アシスト</th><th>ミス</th></tr></thead><tbody id="statsB"></tbody></table></div></div></div>
 </section>
 </aside>
+<script>document.querySelector("main").appendChild(document.getElementById("playerStatsCard"));</script>
 
 <script>
 (() => {
@@ -513,12 +511,15 @@ function renderStats(){
  state.players.forEach(p=>{shots+=p.stats.goal+p.stats.save+p.stats.miss;goals+=p.stats.goal});
  $('totalShots').textContent=shots;$('totalGoals').textContent=goals;
  $('totalRate').textContent=(shots?Math.round(goals/shots*100):0)+'%';
- $('stats').innerHTML=state.players.map(p=>{
+ for(const team of ['A','B']){
+ const name=window.matchRegistration?.[team]?.shortName;
+ $('statsTitle'+team).textContent=typeof name==='string'&&name.trim()?name:team+'チーム';
+ const sorted=state.players.filter(p=>(p.team==='B'?'B':'A')===team).sort((a,b)=>b.stats.goal-a.stats.goal||Number(a.number)-Number(b.number));
+ $('stats'+team).innerHTML=sorted.map(p=>{
  const s=p.stats,n=s.goal+s.save+s.miss;
- return `<tr><td>${p.team==='B'?'B':'A'} #${esc(p.number||'-')} ${esc(p.name)}</td><td>${s.goal}</td><td>${n}</td><td>${n?Math.round(s.goal/n*100):0}%</td><td>${s.assist}</td><td>${s.turnover}</td></tr>`;
- }).join('')||'<tr><td colspan="6">選手を登録してください</td></tr>';
- const sorted=[...state.players].sort((a,b)=>b.stats.goal-a.stats.goal);
- $('ranking').innerHTML=sorted.length?sorted.map((p,i)=>`${i+1}位　${esc(p.name)}：${p.stats.goal}得点`).join('<br>'):'まだ記録がありません。';
+ return `<tr><td>#${esc(p.number||'-')} ${esc(p.name)}</td><td><strong>${s.goal}</strong></td><td>${n}</td><td>${n?Math.round(s.goal/n*100):0}%</td><td>${s.assist}</td><td>${s.turnover}</td></tr>`;
+ }).join('')||'<tr><td colspan="6">選手未登録</td></tr>';
+ }
 }
 function renderHistory(){
  $('history').innerHTML=state.events.length?state.events.slice().reverse().slice(0,100).map(e=>{
