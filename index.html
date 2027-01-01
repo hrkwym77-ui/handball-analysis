@@ -102,6 +102,14 @@ main {
   #matchHistoryCard .row button{padding:9px 4px;font-size:12px;min-width:0}
   #matchHistoryCard .row button:first-child{grid-column:1 / -1}
   #history{font-size:13px;max-height:clamp(220px,38vh,420px)}
+  #playerStatsCard .statgrid{gap:4px}
+  #playerStatsCard .statbox{padding:9px 2px}
+  #playerStatsCard .statbox strong{font-size:19px}
+  #playerStatsCard .statbox .small{font-size:11px}
+  #playerStatsCard .scroll{max-height:360px;overflow:auto;overscroll-behavior:contain}
+  #playerStatsCard table{min-width:410px;font-size:12px}
+  #playerStatsCard th,#playerStatsCard td{padding:7px 5px;white-space:nowrap}
+  #playerStatsCard th{position:sticky;top:0;background:white;z-index:1}
 }
 </style>
 </head>
@@ -202,7 +210,7 @@ main {
 </section>
 </div>
 
-<aside id="matchSidebar" aria-label="試合時間とスコア">
+<aside id="matchSidebar" aria-label="試合時間、スコア、履歴、選手別スタッツ">
 <section class="card" id="matchTimerCard">
 <h2>③ 試合タイマー</h2>
 <div class="timer-label">経過時間 <span id="timerStatus" role="status">一時停止中</span></div>
@@ -240,6 +248,20 @@ main {
 <button onclick="resetMatch()" class="danger">試合記録をリセット</button>
 </div>
 <ol id="history"><li class="small">まだ記録がありません。</li></ol>
+</section>
+<section class="card" id="playerStatsCard">
+<h2>⑥ 選手別スタッツ</h2>
+<div class="statgrid">
+<div class="statbox"><strong id="totalShots">0</strong><span class="small">シュート数</span></div>
+<div class="statbox"><strong id="totalGoals">0</strong><span class="small">得点</span></div>
+<div class="statbox"><strong id="totalRate">0%</strong><span class="small">成功率</span></div>
+</div>
+<div class="scroll" style="margin-top:12px" tabindex="0" aria-label="選手別スタッツの一覧">
+<table>
+<thead><tr><th>選手</th><th>得点</th><th>試投</th><th>成功率</th><th>アシスト</th><th>ミス</th></tr></thead>
+<tbody id="stats"></tbody>
+</table>
+</div>
 </section>
 </aside>
 
@@ -397,21 +419,6 @@ main {
 
 })();
 </script>
-
-<section class="card">
-<h2>⑥ 選手別スタッツ</h2>
-<div class="statgrid">
-<div class="statbox"><strong id="totalShots">0</strong><span class="small">シュート数</span></div>
-<div class="statbox"><strong id="totalGoals">0</strong><span class="small">得点</span></div>
-<div class="statbox"><strong id="totalRate">0%</strong><span class="small">成功率</span></div>
-</div>
-<div class="scroll" style="margin-top:12px">
-<table>
-<thead><tr><th>選手</th><th>得点</th><th>試投</th><th>成功率</th><th>アシスト</th><th>ミス</th></tr></thead>
-<tbody id="stats"></tbody>
-</table>
-</div>
-</section>
 
 <section class="card">
 <h2>⑦ 得点ランキング</h2>
