@@ -177,8 +177,8 @@ main {
 
 <section class="card">
 <h2>④ 選手・プレーを選択</h2>
-<label for="selectedPlayer">記録する選手：</label>
-<select id="selectedPlayer" style="width:100%;margin:8px 0">
+<div id="selectedPlayerDisplay" class="player-selection-display" role="status" aria-live="polite">選択中：なし（ゴール横の背番号を選択）</div>
+<select id="selectedPlayer" hidden aria-label="記録する選手">
 <option value="">選手を登録してください</option>
 </select>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
@@ -686,6 +686,19 @@ render();
   outline: 3px solid #172033;
 }
 
+.player-selection-display {
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  border-left: 4px solid #94a3b8;
+  background: #f1f5f9;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.player-selection-display[data-team="A"] { border-left-color:#50ad89; background:#e6f4ed; }
+.player-selection-display[data-team="B"] { border-left-color:#2196eb; background:#e7f3ff; }
+
 .goal-team-layout #realGoal {
   margin: 0 auto !important;
 }
@@ -717,6 +730,24 @@ render();
   goal.before(layout);
   layout.append(teamA, goal, teamB);
 
+  function syncSelectedPlayer() {
+    const player = state.players.find(p => String(p.id) === select.value);
+    const display = document.getElementById('selectedPlayerDisplay');
+    if (player) {
+      const team = player.team === 'B' ? 'B' : 'A';
+      display.dataset.team = team;
+      display.textContent = '選択中：' + team + 'チーム #' + (player.number || '-') + ' ' + player.name;
+    } else {
+      delete display.dataset.team;
+      display.textContent = '選択中：なし（ゴール横の背番号を選択）';
+    }
+    for (const b of layout.querySelectorAll('.goal-member')) {
+      const chosen = b.dataset.playerId === select.value;
+      b.classList.toggle('goal-member-selected', chosen);
+      b.setAttribute('aria-pressed', String(chosen));
+    }
+  }
+
   // 両チームともシート1から同期された選手だけを表示する。
   function renderTeams() {
     for (const team of ['A','B']) {
@@ -729,15 +760,19 @@ render();
         button.className = 'goal-member goal-member-'+team.toLowerCase();
         button.textContent = option.dataset.number;
         button.title = option.textContent;
-        if (select.value === option.value) button.classList.add('goal-member-selected');
-        button.setAttribute('aria-pressed', String(select.value === option.value));
-        button.onclick = () => { select.value = option.value; renderTeams(); };
+        button.dataset.playerId = option.value;
+        button.setAttribute('aria-label', option.textContent);
+        button.onclick = () => {
+          select.value = option.value;
+          select.dispatchEvent(new Event('change', {bubbles:true}));
+        };
         area.appendChild(button);
       }
     }
+    syncSelectedPlayer();
   }
   new MutationObserver(renderTeams).observe(select, {childList:true,subtree:true});
-  select.addEventListener('change', renderTeams);
+  select.addEventListener('change', syncSelectedPlayer);
   renderTeams();
 
 })();
