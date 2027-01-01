@@ -552,7 +552,11 @@ function renderHistory(){
  const player=[team,e.playerNumber!=null?'#'+e.playerNumber:'',e.playerNumber!=null?String(e.playerName||'').trim().split(/\s+/)[0]:''].filter(Boolean).join(' ')||'—';
  let desc=e.description||((penaltyDisplay(e.penaltyLabel)||names[e.type]||e.type)+(['turnover','teamTurnover'].includes(e.type)&&e.missCategory?'（'+e.missCategory+'）':''));
  if(e.type==='shot')desc='位置記録（'+(e.shotType==='goal'?'成功':'失敗')+'）';
- return `<tr><td>${esc(period)}</td><td>${esc(time)}</td><td>${esc(player)}</td><td>${esc(desc)}</td></tr>`;
+ const isShot=['goal','save','miss'].includes(e.type);
+ const result={goal:'得点',save:'GKセーブ',miss:'シュートミス'}[e.type];
+ const detail=isShot?[e.shotOrigin,e.shotDistance,e.shotPosition].filter(Boolean).join(' ／ '):'';
+ const play=isShot?'<strong>'+esc(result)+'</strong>'+(detail?'<div style="font-size:10px;color:#64748b;line-height:1.35;margin-top:2px">'+esc(detail)+'</div>':''):esc(String(desc).replace(/\s*[→⇒➡]\s*/g,' ／ '));
+ return `<tr><td>${esc(period)}</td><td>${esc(time)}</td><td>${esc(player)}</td><td>${play}</td></tr>`;
  }).join(''):'<tr><td colspan="4" class="small">まだ記録がありません。</td></tr>';
 }
 function syncReportChoices(){
@@ -1122,8 +1126,8 @@ render();
       description:
         playerName + '：' +
         selectedCourt.area + '（' +
-        selectedCourt.distance + '） → ' +
-        (position || 'コース未選択') + ' → ' + result
+        selectedCourt.distance + '） ／ ' +
+        (position || 'コース未選択') + ' ／ ' + result
     }))return;
 
     // 選択状態をリセット
