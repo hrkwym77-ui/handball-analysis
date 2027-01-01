@@ -181,7 +181,24 @@ main {
 .video-controls{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
 .video-controls button{flex:1;padding:7px 3px;font-size:11px;white-space:nowrap}
 @media(min-width:1000px){main{max-width:1800px;grid-template-columns:minmax(230px,1fr) minmax(0,1.65fr) minmax(242px,286px);column-gap:12px}#videoColumn{grid-column:1;grid-row:1}#analysisColumn{grid-column:2}#matchSidebar{grid-column:3}}
-#videoStage{position:relative}#videoSketch{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}#videoSketch[hidden],#videoSketchPanel[hidden],#videoTagPanel[hidden]{display:none}#videoTags{max-height:200px;overflow:auto}#videoTags button{font-size:12px;padding:5px}#videoTagNote{width:100%;box-sizing:border-box}
+#videoStage{position:relative;margin:10px 0;overflow:hidden;border-radius:6px}#videoStage #matchVideo{margin:0}#videoSketch{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;border-radius:6px}
+#spotControls{padding:8px;background:#f1f5f9;border-radius:8px;margin:6px 0;font-size:12px;display:grid;gap:6px}
+#spotControls label{display:flex;align-items:center;gap:7px;line-height:1.3}
+#spotSize{flex:1;min-width:0;width:100%;padding:0;accent-color:#1769aa}
+#spotConnect{margin:0;accent-color:#1769aa}
+#sketchHint{margin:6px 0;line-height:1.5}
+#sketchTool{min-width:0;flex:1;font-size:12px;padding:7px 3px}
+#sketchColor{width:32px;height:31px;min-width:0;flex:none;padding:3px}
+#sketchWidthRow{font-size:12px;display:flex;align-items:center;gap:7px;margin:5px 0}
+#sketchWidth{flex:1;min-width:0;width:100%;padding:0;accent-color:#1769aa}
+#savedSketches{max-height:180px;overflow:auto;margin-top:6px}
+#savedSketches .row{gap:4px;margin:4px 0}
+#savedSketches button{font-size:12px;padding:6px}
+#savedSketches .sketch-load{flex:1;text-align:left;min-width:0;overflow-wrap:anywhere}
+#saveSketch{width:100%;font-size:12px;padding:8px}
+#sketchSaveStatus{margin:5px 0}
+
+#videoSketch[hidden],#videoSketchPanel[hidden],#videoTagPanel[hidden]{display:none}#videoTags{max-height:200px;overflow:auto}#videoTags button{font-size:12px;padding:5px}#videoTagNote{width:100%;box-sizing:border-box}
 #videoTagButtons button{white-space:normal;overflow-wrap:anywhere;min-width:0;flex:1 1 64px}
 #videoTagSettings{margin:6px 0 10px;font-size:12px}
 #videoTagSettings summary{color:#1769aa;cursor:pointer;padding:6px 0;font-weight:600}
@@ -198,7 +215,7 @@ main {
 <div class="small" style="color:#dbeafe">試合記録・シュート分析・選手別スタッツ</div>
 <nav style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px"><button id="editRoster" type="button" style="background:white;color:#123b63;padding:8px 14px;border-radius:8px;font-weight:bold">① 選手・試合登録</button><a href="timeline.html" target="_blank" rel="noopener" style="background:white;color:#123b63;padding:8px 14px;border-radius:8px;font-weight:bold;text-decoration:none">⑦ ランニングスコア</a><a href="summary.html" target="_blank" rel="noopener" style="background:white;color:#123b63;padding:8px 14px;border-radius:8px;font-weight:bold;text-decoration:none">⑧ 集計</a></nav></header>
 <main>
-<aside id="videoColumn" aria-label="動画編集"><section class="card"><h2>動画編集</h2><label class="small" for="matchVideoFile">試合動画を読み込む</label><input id="matchVideoFile" type="file" accept="video/*"><div id="videoStage"><video id="matchVideo" controls playsinline preload="metadata"></video><canvas id="videoSketch" width="960" height="540" hidden></canvas></div><div class="row video-controls"><button type="button" data-video-seek="-10">−10秒</button><button type="button" data-video-seek="-5">−5秒</button><button type="button" id="videoPlay">再生</button><button type="button" data-video-seek="5">＋5秒</button><button type="button" data-video-seek="10">＋10秒</button></div><label class="small">再生速度 <select id="videoRate"><option value="0.25">0.25倍</option><option value="0.5">0.5倍</option><option value="0.75">0.75倍</option><option value="1" selected>1倍</option><option value="1.5">1.5倍</option><option value="2">2倍</option></select></label><div class="row video-controls"><button type="button" id="tagMode">タグ付け</button><button type="button" id="sketchMode">スケッチ</button></div><div id="videoTagPanel"><div id="videoTagButtons" class="row video-controls"></div><details id="videoTagSettings"><summary>＋ タグの追加・編集</summary><div class="row"><input id="newVideoTag" maxlength="40" placeholder="新しいタグ名" aria-label="新しいタグ名"><button type="button" id="addVideoTag" class="primary">追加</button></div><div id="videoTagSettingsList"></div><p class="small" id="videoTagSettingsStatus" role="status"></p></details><input id="videoTagNote" placeholder="メモ（任意）"><div id="videoTags"></div></div><div id="videoSketchPanel" hidden><div class="row video-controls"><select id="sketchTool"><option value="pen">ペン</option><option value="arrow">矢印</option><option value="circle">丸</option></select><input id="sketchColor" type="color" value="#ff3333"><button type="button" id="sketchUndo">戻す</button><button type="button" id="sketchClear">消去</button></div><p class="small">動画を停止して描画します。</p></div><p class="small" id="videoStatus" aria-live="polite">動画は端末内で再生します。</p></section></aside>
+<aside id="videoColumn" aria-label="動画編集"><section class="card"><h2>動画編集</h2><label class="small" for="matchVideoFile">試合動画を読み込む</label><input id="matchVideoFile" type="file" accept="video/*"><div id="videoStage"><video id="matchVideo" controls playsinline preload="metadata"></video><canvas id="videoSketch" width="960" height="540" hidden></canvas></div><div class="row video-controls"><button type="button" data-video-seek="-10">−10秒</button><button type="button" data-video-seek="-5">−5秒</button><button type="button" id="videoPlay">再生</button><button type="button" data-video-seek="5">＋5秒</button><button type="button" data-video-seek="10">＋10秒</button></div><label class="small">再生速度 <select id="videoRate"><option value="0.25">0.25倍</option><option value="0.5">0.5倍</option><option value="0.75">0.75倍</option><option value="1" selected>1倍</option><option value="1.5">1.5倍</option><option value="2">2倍</option></select></label><div class="row video-controls"><button type="button" id="tagMode">タグ付け</button><button type="button" id="sketchMode">スケッチ</button></div><div id="videoTagPanel"><div id="videoTagButtons" class="row video-controls"></div><details id="videoTagSettings"><summary>＋ タグの追加・編集</summary><div class="row"><input id="newVideoTag" maxlength="40" placeholder="新しいタグ名" aria-label="新しいタグ名"><button type="button" id="addVideoTag" class="primary">追加</button></div><div id="videoTagSettingsList"></div><p class="small" id="videoTagSettingsStatus" role="status"></p></details><input id="videoTagNote" placeholder="メモ（任意）"><div id="videoTags"></div></div><div id="videoSketchPanel" hidden><div class="row video-controls"><select id="sketchTool" aria-label="描画ツール"><option value="spotlight">スポットライト</option><option value="pen">ペン</option><option value="arrow">矢印</option><option value="line">直線</option><option value="circle">丸</option><option value="rect">四角</option><option value="eraser">消しゴム</option></select><input id="sketchColor" type="color" value="#ff3333" title="ペン・矢印・丸の色" aria-label="線の色"><button type="button" id="sketchUndo">戻す</button><button type="button" id="sketchClear">消去</button></div><label id="sketchWidthRow" for="sketchWidth">線の太さ <input id="sketchWidth" type="range" min="2" max="14" value="5" step="1"><span id="sketchWidthValue">5</span></label><div id="spotControls"><label for="spotSize">光の大きさ <input id="spotSize" type="range" min="18" max="100" value="44" step="2"></label><label><input id="spotConnect" type="checkbox" checked> 選手をつないでスペース表示</label></div><p id="sketchHint" class="small">選手をタップ。2人で間をつなぎ、3人以上で囲まれたスペースを表示します。囲む順番に選んでください。</p><button type="button" class="primary" id="saveSketch">現在のスケッチを保存</button><p id="sketchSaveStatus" class="small" role="status"></p><div id="savedSketches"></div></div><p class="small" id="videoStatus" aria-live="polite">動画は端末内で再生します。</p></section></aside>
 
 
 <div id="analysisColumn">
@@ -1213,12 +1230,14 @@ v.addEventListener('loadedmetadata',()=>v.playbackRate=Number(document.getElemen
 })();
 </script>
 <script>
-(()=>{const $=id=>document.getElementById(id),v=$('matchVideo'),f=$('matchVideoFile'),c=$('videoSketch'),ctx=c.getContext('2d');let key='',tags=[],strokes=[],active=null;
+(()=>{const $=id=>document.getElementById(id),v=$('matchVideo'),f=$('matchVideoFile'),c=$('videoSketch'),ctx=c.getContext('2d');let key='',tags=[],strokes=[],active=null,undoStack=[],savedSketches=[],pendingSketch=null;
 const stamp=()=>key&&Number.isFinite(v.duration)?{videoSeconds:v.currentTime,videoKey:key}:{};window.hbVideoStamp=stamp;
-function jump(t,k){if(!key||k!==key){$('videoStatus').textContent='対応する試合動画を読み込んでください。';return;}v.pause();v.currentTime=Math.min(v.duration,Math.max(0,t));}
+function jump(t,k){pendingSketch=null;if(!key||k!==key){$('videoStatus').textContent='対応する試合動画を読み込んでください。';return;}v.pause();v.currentTime=Math.min(v.duration,Math.max(0,t));}
 function render(){const box=$('videoTags');box.replaceChildren();tags.forEach((t,i)=>{const row=document.createElement('div'),b=document.createElement('button'),d=document.createElement('button');b.textContent=Math.floor(t.time/60)+':'+String(Math.floor(t.time%60)).padStart(2,'0')+' '+t.label+(t.note?' '+t.note:'');b.onclick=()=>jump(t.time,key);d.textContent='×';d.onclick=()=>{tags.splice(i,1);save();};row.append(b,d);box.append(row);});}
 function save(){try{localStorage.setItem('hb-video-tags:'+key,JSON.stringify(tags));}catch{}render();}
-f.addEventListener('change',()=>{const file=f.files[0];if(!file)return;key=[file.name,file.size,file.lastModified].join(':');try{tags=JSON.parse(localStorage.getItem('hb-video-tags:'+key)||'[]');}catch{tags=[];}strokes=[];draw();render();});
+f.addEventListener('change',()=>{const file=f.files[0];if(!file)return;key=[file.name,file.size,file.lastModified].join(':');try{tags=JSON.parse(localStorage.getItem('hb-video-tags:'+key)||'[]');}catch{tags=[];}strokes=[];active=null;undoStack=[];pendingSketch=null;
+try{const saved=JSON.parse(localStorage.getItem('hb-video-sketches:'+key)||'[]');savedSketches=Array.isArray(saved)?saved:[];}catch{savedSketches=[];}
+draw();render();renderSavedSketches();sketchMessage('');});
 const tagSettingsKey='hb-video-tag-types-v1';
 const defaultTagTypes=['得点','GK','ミス','好プレー'];
 let tagTypes=defaultTagTypes.slice();
@@ -1260,10 +1279,171 @@ $('addVideoTag').onclick=addTagType;
 $('newVideoTag').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();addTagType();}});
 renderTagTypes();
 document.addEventListener('click',e=>{const b=e.target.closest('.video-jump');if(b)jump(Number(b.dataset.videoTime),b.dataset.videoKey);});
-function mode(sketch){$('videoTagPanel').hidden=sketch;$('videoSketchPanel').hidden=!sketch;c.hidden=!sketch;if(sketch)v.pause();} $('tagMode').onclick=()=>mode(false);$('sketchMode').onclick=()=>mode(true);v.addEventListener('play',()=>mode(false));
-function point(e){const r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height];}
-function draw(){ctx.clearRect(0,0,c.width,c.height);for(const s of [...strokes,...(active?[active]:[])]){const p=s.points,a=p[0],b=p[p.length-1];ctx.strokeStyle=s.color;ctx.lineWidth=5;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();if(s.tool==='circle'){ctx.ellipse((a[0]+b[0])/2,(a[1]+b[1])/2,Math.abs(a[0]-b[0])/2,Math.abs(a[1]-b[1])/2,0,0,Math.PI*2);}else{ctx.moveTo(...a);if(s.tool==='pen')p.slice(1).forEach(q=>ctx.lineTo(...q));else{ctx.lineTo(...b);const ang=Math.atan2(b[1]-a[1],b[0]-a[0]);for(const d of [-.5,.5]){ctx.moveTo(...b);ctx.lineTo(b[0]-25*Math.cos(ang+d),b[1]-25*Math.sin(ang+d));}}}ctx.stroke();}}
-c.onpointerdown=e=>{if(!key)return;c.setPointerCapture(e.pointerId);active={tool:$('sketchTool').value,color:$('sketchColor').value,points:[point(e)]};draw();};c.onpointermove=e=>{if(active){active.points.push(point(e));draw();}};c.onpointerup=c.onpointercancel=()=>{if(active){strokes.push(active);active=null;draw();}};$('sketchUndo').onclick=()=>{strokes.pop();draw();};$('sketchClear').onclick=()=>{strokes=[];draw();};v.addEventListener('seeking',()=>{strokes=[];active=null;draw();});
+function mode(sketch){
+  $('videoTagPanel').hidden=sketch;$('videoSketchPanel').hidden=!sketch;c.hidden=!sketch;
+  v.controls=!sketch;
+  if(sketch){v.pause();draw();}
+  else{if(active&&active.tool==='eraser')strokes=active.before;active=null;draw();}
+}
+$('tagMode').onclick=()=>mode(false);$('sketchMode').onclick=()=>mode(true);
+v.addEventListener('play',()=>{strokes=[];active=null;undoStack=[];pendingSketch=null;mode(false);});
+const spotSize=$('spotSize'),spotConnect=$('spotConnect'),sketchTool=$('sketchTool');
+const sketchWidth=$('sketchWidth');
+sketchWidth.addEventListener('input',()=>{$('sketchWidthValue').textContent=sketchWidth.value;});
+spotSize.addEventListener('input',draw);spotConnect.addEventListener('change',draw);
+sketchTool.addEventListener('change',()=>{
+  $('sketchHint').textContent=sketchTool.value==='spotlight'?'選手をタップ。2人で間をつなぎ、3人以上で囲まれたスペースを表示します。囲む順番に選んでください。' :sketchTool.value==='eraser'?'消したい線やスポットライトをなぞると、描画単位で消去できます。':'動画上をドラッグして描画します。';
+});
+function point(e){
+  const r=c.getBoundingClientRect();
+  return [Math.max(0,Math.min(c.width,(e.clientX-r.left)*c.width/r.width)),Math.max(0,Math.min(c.height,(e.clientY-r.top)*c.height/r.height))];
+}
+function drawSpotlights(spots){
+  if(!spots.length)return;
+  const radius=Number(spotSize.value)||44;
+  ctx.save();
+  // A dim layer, with feathered transparent openings over the selected players.
+  ctx.fillStyle='rgba(5,12,25,.42)';ctx.fillRect(0,0,c.width,c.height);
+  ctx.globalCompositeOperation='destination-out';
+  for(const [x,y] of spots){
+    const glow=ctx.createRadialGradient(x,y,radius*.68,x,y,radius*1.18);
+    glow.addColorStop(0,'rgba(0,0,0,1)');glow.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=glow;ctx.fillRect(x-radius*1.18,y-radius*1.18,radius*2.36,radius*2.36);
+  }
+  ctx.globalCompositeOperation='source-over';
+  if(spotConnect.checked&&spots.length>1){
+    ctx.beginPath();ctx.moveTo(...spots[0]);spots.slice(1).forEach(p=>ctx.lineTo(...p));
+    if(spots.length>=3){ctx.closePath();ctx.fillStyle='rgba(45,212,191,.23)';ctx.fill();}
+    ctx.lineWidth=5;ctx.strokeStyle='rgba(8,47,73,.86)';ctx.lineJoin='round';ctx.stroke();
+    ctx.lineWidth=3;ctx.strokeStyle='#5eead4';ctx.stroke();
+  }
+  for(const [x,y] of spots){
+    ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);
+    ctx.lineWidth=5;ctx.strokeStyle='rgba(15,23,42,.8)';ctx.stroke();
+    ctx.lineWidth=3;ctx.strokeStyle='#fde047';ctx.stroke();
+  }
+  ctx.restore();
+}
+function arrowSegments(a,b){
+  const ang=Math.atan2(b[1]-a[1],b[0]-a[0]);
+  return [[a,b],...[-.5,.5].map(d=>[b,[b[0]-25*Math.cos(ang+d),b[1]-25*Math.sin(ang+d)]])];
+}
+function strokeSegments(s){
+  const p=s.points,a=p[0],b=p[p.length-1];
+  if(s.tool==='arrow')return arrowSegments(a,b);
+  if(s.tool==='line')return [[a,b]];
+  if(s.tool==='rect'){const q=[a,[b[0],a[1]],b,[a[0],b[1]],a];return q.slice(1).map((x,i)=>[q[i],x]);}
+  if(s.tool==='circle'){
+    const cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2,rx=Math.abs(a[0]-b[0])/2,ry=Math.abs(a[1]-b[1])/2;
+    const q=Array.from({length:65},(_,i)=>[cx+rx*Math.cos(i*Math.PI/32),cy+ry*Math.sin(i*Math.PI/32)]);
+    return q.slice(1).map((x,i)=>[q[i],x]);
+  }
+  return p.length===1?[[a,a]]:p.slice(1).map((x,i)=>[p[i],x]);
+}
+function draw(){
+  ctx.clearRect(0,0,c.width,c.height);
+  const all=[...strokes,...(active&&active.tool!=='eraser'?[active]:[])];
+  drawSpotlights(all.filter(s=>s.tool==='spotlight').map(s=>s.points[s.points.length-1]));
+  for(const s of all){
+    if(s.tool==='spotlight')continue;
+    const p=s.points,a=p[0],b=p[p.length-1];
+    ctx.strokeStyle=s.color;ctx.fillStyle=s.color;ctx.lineWidth=Number(s.width)||5;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
+    if(s.tool==='circle'){ctx.ellipse((a[0]+b[0])/2,(a[1]+b[1])/2,Math.abs(a[0]-b[0])/2,Math.abs(a[1]-b[1])/2,0,0,Math.PI*2);}
+    else if(s.tool==='rect'){ctx.rect(a[0],a[1],b[0]-a[0],b[1]-a[1]);}
+    else if(s.tool==='pen'){
+      if(p.every(q=>q[0]===a[0]&&q[1]===a[1])){ctx.arc(a[0],a[1],ctx.lineWidth/2,0,Math.PI*2);ctx.fill();continue;}
+      ctx.moveTo(...a);p.slice(1).forEach(q=>ctx.lineTo(...q));
+    }else{for(const [from,to] of strokeSegments(s)){ctx.moveTo(...from);ctx.lineTo(...to);}}
+    ctx.stroke();
+  }
+}
+function remember(previous){undoStack.push(previous.slice());if(undoStack.length>100)undoStack.shift();}
+function distanceToSegment(p,a,b){
+  const dx=b[0]-a[0],dy=b[1]-a[1],len=dx*dx+dy*dy;
+  const t=len?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/len)):0;
+  return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);
+}
+function eraseAt(p){
+  const i=strokes.findLastIndex(s=>{
+    if(s.tool==='spotlight'){const q=s.points[s.points.length-1];return Math.hypot(p[0]-q[0],p[1]-q[1])<=(Number(spotSize.value)||44)+8;}
+    return strokeSegments(s).some(([a,b])=>distanceToSegment(p,a,b)<=14+(Number(s.width)||5)/2);
+  });
+  if(i>=0)strokes.splice(i,1);
+}
+function eraseBetween(a,b){
+  const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/8));
+  for(let i=1;i<=n;i++)eraseAt([a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n]);
+}
+c.onpointerdown=e=>{
+  if(c.hidden||!key||!Number.isFinite(v.duration)||active||e.button!==0)return;
+  c.setPointerCapture(e.pointerId);
+  active={tool:sketchTool.value,color:$('sketchColor').value,width:Number(sketchWidth.value)||5,points:[point(e)],pointerId:e.pointerId};
+  if(active.tool==='eraser'){active.before=strokes.slice();eraseAt(active.points[0]);}
+  draw();
+};
+function moveActive(e){
+  const p=point(e);
+  if(active.tool==='spotlight')active.points=[p];
+  else if(active.tool==='eraser'){eraseBetween(active.points[active.points.length-1],p);active.points=[p];}
+  else active.points.push(p);
+}
+c.onpointermove=e=>{if(active&&active.pointerId===e.pointerId){moveActive(e);draw();}};
+c.onpointerup=e=>{
+  if(!active||active.pointerId!==e.pointerId)return;
+  moveActive(e);
+  if(active.tool==='eraser'){if(strokes.length!==active.before.length)remember(active.before);}
+  else{remember(strokes);const {tool,color,width,points}=active;strokes.push({tool,color,width,points});}
+  active=null;draw();
+};
+c.onpointercancel=e=>{if(active&&active.pointerId===e.pointerId){if(active.tool==='eraser')strokes=active.before;active=null;draw();}};
+$('sketchUndo').onclick=()=>{if(active&&active.tool==='eraser')strokes=active.before;active=null;if(undoStack.length)strokes=undoStack.pop();draw();};
+$('sketchClear').onclick=()=>{if(active&&active.tool==='eraser')strokes=active.before;active=null;if(strokes.length)remember(strokes);strokes=[];draw();};
+function sketchMessage(message){$('sketchSaveStatus').textContent=message;}
+function persistSketches(next,message){
+  try{localStorage.setItem('hb-video-sketches:'+key,JSON.stringify(next));}
+  catch{sketchMessage('保存できませんでした。端末の保存容量を確認してください。');return;}
+  savedSketches=next;renderSavedSketches();sketchMessage(message);
+}
+function formatSketchTime(seconds){
+  const n=Math.floor(seconds);return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+}
+function renderSavedSketches(){
+  const box=$('savedSketches');box.replaceChildren();
+  for(const [i,item] of savedSketches.entries()){
+    const row=document.createElement('div'),b=document.createElement('button'),del=document.createElement('button');
+    row.className='row';b.type='button';b.className='sketch-load';b.textContent=formatSketchTime(item.time)+'　スケッチ '+(i+1);
+    b.onclick=()=>restoreSketch(item);
+    del.type='button';del.className='danger';del.textContent='削除';del.setAttribute('aria-label','スケッチ '+(i+1)+' を削除');
+    del.onclick=()=>persistSketches(savedSketches.filter((_,j)=>i!==j),'保存したスケッチを削除しました。');
+    row.append(b,del);box.append(row);
+  }
+}
+$('saveSketch').onclick=()=>{
+  if(!key||!Number.isFinite(v.duration)||v.seeking){sketchMessage('動画を読み込み、停止してから保存してください。');return;}
+  if(active||!strokes.length){sketchMessage('描画が完了してから保存してください。');return;}
+  const item={time:v.currentTime,strokes:JSON.parse(JSON.stringify(strokes)),size:Number(spotSize.value),connect:spotConnect.checked};
+  persistSketches([...savedSketches,item],'スケッチを保存しました。');
+};
+function applySavedSketch(item){
+  pendingSketch=null;strokes=JSON.parse(JSON.stringify(item.strokes));active=null;undoStack=[];
+  spotSize.value=Number(item.size)||44;spotConnect.checked=!!item.connect;
+  mode(true);draw();sketchMessage('保存したスケッチを表示しています。');
+}
+function restoreSketch(item){
+  if(!key||!Number.isFinite(v.duration)){sketchMessage('動画の読み込み完了後に開いてください。');return;}
+  v.pause();mode(true);
+  const target=Math.max(0,Math.min(v.duration,item.time));
+  if(!v.seeking&&Math.abs(v.currentTime-target)<0.001){applySavedSketch(item);return;}
+  pendingSketch={item,target,key};v.currentTime=target;
+}
+v.addEventListener('seeking',()=>{
+  if(pendingSketch&&Math.abs(v.currentTime-pendingSketch.target)>.1)pendingSketch=null;
+  strokes=[];active=null;undoStack=[];draw();
+});
+v.addEventListener('seeked',()=>{
+  if(pendingSketch&&pendingSketch.key===key&&Math.abs(v.currentTime-pendingSketch.target)<.1)applySavedSketch(pendingSketch.item);
+  else pendingSketch=null;
+});
 })();
 </script></body>
 </html>
