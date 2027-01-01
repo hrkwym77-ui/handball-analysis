@@ -26,6 +26,7 @@ button:active{transform:scale(.98)}
 .actions button{padding:13px 6px}
 .report-choices{display:grid;gap:10px;margin:0 0 16px}
 .report-choice-group{min-width:0}
+.goal-shot-category{margin:10px 0 14px}
 .report-choice-label{font-size:13px;font-weight:700;margin-bottom:6px;color:#475569}
 .report-choice-buttons{display:flex;flex-wrap:wrap;gap:6px}
 .report-choice-buttons button{padding:9px 12px;min-height:38px;font-size:14px;line-height:1.2;border:1px solid transparent;touch-action:manipulation}
@@ -177,6 +178,11 @@ main {
   <div style="display:flex;justify-content:center;margin:-6px 0 8px">
     <button type="button" style="font-size:12px;padding:5px 10px" onclick="document.querySelectorAll('#goalSvg .chosen').forEach(el=>el.classList.remove('chosen'));document.getElementById('goalSelection').textContent='シュートコース：未選択'">コース選択を解除</button>
   </div>
+  <div class="report-choice-group goal-shot-category" role="group" aria-labelledby="reportShotLabel" data-report-select="reportShot">
+  <div id="reportShotLabel" class="report-choice-label">シュート分類</div>
+  <select id="reportShot" hidden aria-label="シュート分類"><option value="" selected></option><option value="ロング">ロング</option><option value="カットイン">カットイン</option><option value="サイド">サイド</option><option value="ポスト">ポスト</option><option value="REB">REB</option><option value="PT">7m</option></select>
+  <div class="report-choice-buttons"><button type="button" data-value="ロング" aria-pressed="false">ロング</button><button type="button" data-value="カットイン" aria-pressed="false">カットイン</button><button type="button" data-value="サイド" aria-pressed="false">サイド</button><button type="button" data-value="ポスト" aria-pressed="false">ポスト</button><button type="button" data-value="REB" aria-pressed="false">REB</button><button type="button" data-value="PT" aria-pressed="false">7m</button><button type="button" class="seven-acquired" onclick="record('seven',{shotCategory:'PT'})">7m獲得</button></div>
+</div>
   <div class="actions">
     <button class="success" onclick="saveGoalShot('goal')">⚽ ゴール成功</button>
     <button onclick="saveGoalShot('save')">🧤 GKセーブ</button>
@@ -195,11 +201,6 @@ main {
   <div id="reportAttackLabel" class="report-choice-label">攻撃</div>
   <select id="reportAttack" hidden aria-label="攻撃"><option>セット</option><option>速攻</option></select>
   <div class="report-choice-buttons"><button type="button" data-value="セット" aria-pressed="true" class="report-choice-selected">セット</button><button type="button" data-value="速攻" aria-pressed="false">速攻</button></div>
-</div>
-<div class="report-choice-group" role="group" aria-labelledby="reportShotLabel" data-report-select="reportShot">
-  <div id="reportShotLabel" class="report-choice-label">シュート分類</div>
-  <select id="reportShot" hidden aria-label="シュート分類"><option value="" selected></option><option value="ロング">ロング</option><option value="カットイン">カットイン</option><option value="サイド">サイド</option><option value="ポスト">ポスト</option><option value="REB">REB</option><option value="PT">7m</option></select>
-  <div class="report-choice-buttons"><button type="button" data-value="ロング" aria-pressed="false">ロング</button><button type="button" data-value="カットイン" aria-pressed="false">カットイン</button><button type="button" data-value="サイド" aria-pressed="false">サイド</button><button type="button" data-value="ポスト" aria-pressed="false">ポスト</button><button type="button" data-value="REB" aria-pressed="false">REB</button><button type="button" data-value="PT" aria-pressed="false">7m</button><button type="button" class="seven-acquired" onclick="record('seven',{shotCategory:'PT'})">7m獲得</button></div>
 </div>
 <div class="report-choice-group" role="group" aria-labelledby="reportMissLabel" data-report-select="reportMiss">
   <div id="reportMissLabel" class="report-choice-label">ミス分類</div>
