@@ -70,20 +70,27 @@ main > section:has(#realGoal) {
     grid-row: 1;
     max-width: none;
   }
-  #matchScoreCard {
+  #matchSidebar {
     grid-column: 2;
     grid-row: 1;
-    max-width: none;
+    width: 100%;
+    min-width: 0;
     align-self: start;
   }
-  #matchScoreCard .score-controls {
+  #matchScoreCard .score-controls,
+  #matchTimerCard .timer-controls {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
-  #matchScoreCard .score-controls button {
+  #matchScoreCard .score-controls button,
+  #matchTimerCard .timer-controls button {
     font-size: 13px;
     padding: 10px 5px;
+  }
+  #matchTimerCard .timer-controls input {
+    min-width: 0;
+    width: 100%;
   }
 }
 </style>
@@ -95,6 +102,18 @@ main > section:has(#realGoal) {
 <nav style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px"><a href="timeline.html" target="_blank" rel="noopener" style="background:white;color:#123b63;padding:8px 14px;border-radius:8px;font-weight:bold;text-decoration:none">⑥ ランニングスコア</a><a href="summary.html" target="_blank" rel="noopener" style="background:white;color:#123b63;padding:8px 14px;border-radius:8px;font-weight:bold;text-decoration:none">⑦ 集計分析</a></nav></header>
 <main>
 
+
+<aside id="matchSidebar" aria-label="試合時間とスコア">
+<section class="card" id="matchTimerCard">
+<h2>③ 試合タイマー</h2>
+<div class="timer" id="timer">30:00</div>
+<div class="row timer-controls" style="justify-content:center">
+<button class="primary" id="timerToggle" onclick="toggleTimer()">▶ スタート</button>
+<button onclick="resetTimer()">↺ 30分に戻す</button>
+<input id="minutes" type="number" value="30" min="1" max="120">
+<button onclick="setTimer()">時間設定（分）</button>
+</div>
+</section>
 
 <section class="card" id="matchScoreCard">
 <h2>② 試合スコア</h2>
@@ -114,17 +133,7 @@ main > section:has(#realGoal) {
 <button onclick="adjustScore('opp',-1)">相手 −1</button>
 </div>
 </section>
-
-<section class="card">
-<h2>③ 試合タイマー</h2>
-<div class="timer" id="timer">30:00</div>
-<div class="row" style="justify-content:center">
-<button class="primary" id="timerToggle" onclick="toggleTimer()">▶ スタート</button>
-<button onclick="resetTimer()">↺ 30分に戻す</button>
-<input id="minutes" type="number" value="30" min="1" max="120" style="width:90px">
-<button onclick="setTimer()">時間設定（分）</button>
-</div>
-</section>
+</aside>
 
 <section class="card">
 <h2>④ 選手・プレーを選択</h2>
