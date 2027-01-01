@@ -66,8 +66,9 @@ main {
   flex-direction: column;
 }
 
-main > section:has(#realGoal) {
-  order: -1;
+#analysisColumn {
+  min-width: 0;
+  width: 100%;
 }
 
 /* ゴールと試合スコアを横並び。狭い画面では従来の縦並びを維持。 */
@@ -86,10 +87,9 @@ main > section:has(#realGoal) {
     min-width: 0;
     justify-self: center;
   }
-  main > section:has(#realGoal) {
+  #analysisColumn {
     grid-column: 1;
     grid-row: 1;
-    max-width: none;
   }
   #matchSidebar {
     grid-column: 2;
@@ -113,83 +113,7 @@ main > section:has(#realGoal) {
 <main>
 
 
-<aside id="matchSidebar" aria-label="試合時間とスコア">
-<section class="card" id="matchTimerCard">
-<h2>③ 試合タイマー</h2>
-<div class="timer-label">経過時間 <span id="timerStatus" role="status">一時停止中</span></div>
-<div class="timer clock-digits" id="timer" aria-label="経過時間">
-  <div class="timer-stepper"><input class="timer-digit" id="elapsedMinute" type="text" inputmode="numeric" maxlength="2" value="00" aria-label="経過時間の分" autocomplete="off"><div class="timer-arrows"><button type="button" class="timer-step" data-timer-step="up" onclick="stepTimer('elapsed','min',1)" aria-label="経過時間の分を1増やす"></button><button type="button" class="timer-step" data-timer-step="down" onclick="stepTimer('elapsed','min',-1)" aria-label="経過時間の分を1減らす"></button></div></div><span>:</span><div class="timer-stepper"><input class="timer-digit" id="elapsedSecond" type="text" inputmode="numeric" maxlength="2" value="00" aria-label="経過時間の秒" autocomplete="off"><div class="timer-arrows"><button type="button" class="timer-step" data-timer-step="up" onclick="stepTimer('elapsed','sec',1)" aria-label="経過時間の秒を1増やす"></button><button type="button" class="timer-step" data-timer-step="down" onclick="stepTimer('elapsed','sec',-1)" aria-label="経過時間の秒を1減らす"></button></div></div>
-</div>
-<div class="timer-duration">
-  <span>試合時間</span><div class="duration-digits" id="durationInputs"><input class="timer-digit" id="durationMinute" type="text" inputmode="numeric" maxlength="2" value="30" aria-label="試合時間の分" autocomplete="off"><span>:</span><input class="timer-digit" id="durationSecond" type="text" inputmode="numeric" maxlength="2" value="00" aria-label="試合時間の秒" autocomplete="off"></div>
-</div>
-<div class="timer-play-controls">
-<button class="primary" type="button" id="timerPlay" onclick="startTimer()">▶ 再生</button>
-<button type="button" id="timerPause" onclick="pauseTimer()">⏸ 一時停止</button>
-</div>
-<button type="button" class="timer-reset" onclick="resetTimer()">↺ 00:00に戻す</button>
-<p id="timerAdjustment" role="status" hidden></p>
-</section>
-
-<section class="card" id="matchScoreCard">
-<h2>② 試合スコア</h2>
-<div class="row" style="justify-content:center">
-<div style="text-align:center;flex:1">
-<div>自チーム</div><div class="score" id="ourScore">0</div>
-</div>
-<div style="font-size:25px">:</div>
-<div style="text-align:center;flex:1">
-<div>相手チーム</div><div class="score" id="oppScore">0</div>
-</div>
-</div>
-</section>
-<section class="card" id="matchHistoryCard">
-<h2>⑧ 試合履歴</h2>
-<div class="row" style="margin-bottom:10px">
-<button onclick="undo()" class="primary">↶ 直前の記録を取り消す</button>
-<button onclick="exportCSV()">CSV出力</button>
-<button onclick="resetMatch()" class="danger">試合記録をリセット</button>
-</div>
-<ol id="history"><li class="small">まだ記録がありません。</li></ol>
-</section>
-</aside>
-
-<section class="card">
-<h2>④ 選手・プレーを選択</h2>
-<label for="selectedPlayer">記録する選手：</label>
-<select id="selectedPlayer" style="width:100%;margin:8px 0">
-<option value="">選手を登録してください</option>
-</select>
-<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
-<label>試合期 <select id="reportPeriod"><option value="1">前半</option><option value="2">後半</option></select></label>
-<label>攻撃 <select id="reportAttack"><option>セット</option><option>速攻</option></select></label>
-<label>シュート分類 <select id="reportShot"><option value="">未分類</option><option>ロング</option><option>カットイン</option><option>サイド</option><option>ポスト</option><option>REB</option><option>PT</option><option>その他</option></select></label>
-<label>ミス分類 <select id="reportMiss"><option>その他</option><option>ライン</option><option>オーバー</option><option>パス</option><option>キャッチ</option><option>ダブル</option><option>チャージ</option><option>キック</option><option>ブロック</option><option>スロー</option></select></label>
-</div><div class="actions">
-<button class="success" onclick="record('goal')">⚽ シュート成功</button>
-<button onclick="record('save')">🧤 GKセーブ</button>
-<button onclick="record('miss')">↗ シュートミス</button>
-<button onclick="record('assist')">🤝 アシスト</button>
-<button onclick="record('steal')">✋ スティール</button>
-<button onclick="record('turnover')">❌ ミス・ターンオーバー</button>
-<button onclick="record('block')">🛡 ブロック</button>
-<button onclick="record('seven')">🎯 7mスロー獲得</button>
-<button onclick="record('push')">押し込み</button>
-<div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid #dbe4ef;padding-top:8px">
-<label>チームミス <select id="teamMissReason"><option>パッシブ</option><option>その他</option></select></label>
-<button type="button" onclick="record('teamTurnover',{playerTeam:'A'})">A チームミス</button>
-<button type="button" onclick="record('teamTurnover',{playerTeam:'B'})">B チームミス</button>
-<button type="button" onclick="record('timeout',{playerTeam:'A'})">A タイムアウト</button>
-<button type="button" onclick="record('timeout',{playerTeam:'B'})">B タイムアウト</button>
-</div>
-<button onclick="record('penalty',{penaltyLabel:'警告'})">🟨 警告</button>
-<button onclick="record('penalty',{penaltyLabel:'退場'})">🟧 退場</button>
-<button onclick="record('penalty',{penaltyLabel:'失格'})">🟥 失格</button>
-<button onclick="record('penalty',{penaltyLabel:'失格報告書'})">🟦 失格（報告書）</button>
-</div>
-</section>
-
-
+<div id="analysisColumn">
 <section class="card">
   <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">⑤ ゴール・シュートコース分析</h2><button id="editRoster" type="button" style="font-size:13px;padding:7px 10px">シート1・選手登録</button></div>
   <p class="small">選手・コートのシュート地点・シュートコースを選択。枠外やポスト、クロスバーも選べます。</p>
@@ -241,6 +165,83 @@ main > section:has(#realGoal) {
     <button onclick="saveGoalShot('miss')">↗ シュートミス</button>
   </div>
 </section>
+
+<section class="card">
+<h2>④ 選手・プレーを選択</h2>
+<label for="selectedPlayer">記録する選手：</label>
+<select id="selectedPlayer" style="width:100%;margin:8px 0">
+<option value="">選手を登録してください</option>
+</select>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+<label>試合期 <select id="reportPeriod"><option value="1">前半</option><option value="2">後半</option></select></label>
+<label>攻撃 <select id="reportAttack"><option>セット</option><option>速攻</option></select></label>
+<label>シュート分類 <select id="reportShot"><option value="">未分類</option><option>ロング</option><option>カットイン</option><option>サイド</option><option>ポスト</option><option>REB</option><option>PT</option><option>その他</option></select></label>
+<label>ミス分類 <select id="reportMiss"><option>その他</option><option>ライン</option><option>オーバー</option><option>パス</option><option>キャッチ</option><option>ダブル</option><option>チャージ</option><option>キック</option><option>ブロック</option><option>スロー</option></select></label>
+</div><div class="actions">
+<button class="success" onclick="record('goal')">⚽ シュート成功</button>
+<button onclick="record('save')">🧤 GKセーブ</button>
+<button onclick="record('miss')">↗ シュートミス</button>
+<button onclick="record('assist')">🤝 アシスト</button>
+<button onclick="record('steal')">✋ スティール</button>
+<button onclick="record('turnover')">❌ ミス・ターンオーバー</button>
+<button onclick="record('block')">🛡 ブロック</button>
+<button onclick="record('seven')">🎯 7mスロー獲得</button>
+<button onclick="record('push')">押し込み</button>
+<div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid #dbe4ef;padding-top:8px">
+<label>チームミス <select id="teamMissReason"><option>パッシブ</option><option>その他</option></select></label>
+<button type="button" onclick="record('teamTurnover',{playerTeam:'A'})">A チームミス</button>
+<button type="button" onclick="record('teamTurnover',{playerTeam:'B'})">B チームミス</button>
+<button type="button" onclick="record('timeout',{playerTeam:'A'})">A タイムアウト</button>
+<button type="button" onclick="record('timeout',{playerTeam:'B'})">B タイムアウト</button>
+</div>
+<button onclick="record('penalty',{penaltyLabel:'警告'})">🟨 警告</button>
+<button onclick="record('penalty',{penaltyLabel:'退場'})">🟧 退場</button>
+<button onclick="record('penalty',{penaltyLabel:'失格'})">🟥 失格</button>
+<button onclick="record('penalty',{penaltyLabel:'失格報告書'})">🟦 失格（報告書）</button>
+</div>
+</section>
+</div>
+
+<aside id="matchSidebar" aria-label="試合時間とスコア">
+<section class="card" id="matchTimerCard">
+<h2>③ 試合タイマー</h2>
+<div class="timer-label">経過時間 <span id="timerStatus" role="status">一時停止中</span></div>
+<div class="timer clock-digits" id="timer" aria-label="経過時間">
+  <div class="timer-stepper"><input class="timer-digit" id="elapsedMinute" type="text" inputmode="numeric" maxlength="2" value="00" aria-label="経過時間の分" autocomplete="off"><div class="timer-arrows"><button type="button" class="timer-step" data-timer-step="up" onclick="stepTimer('elapsed','min',1)" aria-label="経過時間の分を1増やす"></button><button type="button" class="timer-step" data-timer-step="down" onclick="stepTimer('elapsed','min',-1)" aria-label="経過時間の分を1減らす"></button></div></div><span>:</span><div class="timer-stepper"><input class="timer-digit" id="elapsedSecond" type="text" inputmode="numeric" maxlength="2" value="00" aria-label="経過時間の秒" autocomplete="off"><div class="timer-arrows"><button type="button" class="timer-step" data-timer-step="up" onclick="stepTimer('elapsed','sec',1)" aria-label="経過時間の秒を1増やす"></button><button type="button" class="timer-step" data-timer-step="down" onclick="stepTimer('elapsed','sec',-1)" aria-label="経過時間の秒を1減らす"></button></div></div>
+</div>
+<div class="timer-duration">
+  <span>試合時間</span><div class="duration-digits" id="durationInputs"><input class="timer-digit" id="durationMinute" type="text" inputmode="numeric" maxlength="2" value="30" aria-label="試合時間の分" autocomplete="off"><span>:</span><input class="timer-digit" id="durationSecond" type="text" inputmode="numeric" maxlength="2" value="00" aria-label="試合時間の秒" autocomplete="off"></div>
+</div>
+<div class="timer-play-controls">
+<button class="primary" type="button" id="timerPlay" onclick="startTimer()">▶ 再生</button>
+<button type="button" id="timerPause" onclick="pauseTimer()">⏸ 一時停止</button>
+</div>
+<button type="button" class="timer-reset" onclick="resetTimer()">↺ 00:00に戻す</button>
+<p id="timerAdjustment" role="status" hidden></p>
+</section>
+
+<section class="card" id="matchScoreCard">
+<h2>② 試合スコア</h2>
+<div class="row" style="justify-content:center">
+<div style="text-align:center;flex:1">
+<div>自チーム</div><div class="score" id="ourScore">0</div>
+</div>
+<div style="font-size:25px">:</div>
+<div style="text-align:center;flex:1">
+<div>相手チーム</div><div class="score" id="oppScore">0</div>
+</div>
+</div>
+</section>
+<section class="card" id="matchHistoryCard">
+<h2>⑧ 試合履歴</h2>
+<div class="row" style="margin-bottom:10px">
+<button onclick="undo()" class="primary">↶ 直前の記録を取り消す</button>
+<button onclick="exportCSV()">CSV出力</button>
+<button onclick="resetMatch()" class="danger">試合記録をリセット</button>
+</div>
+<ol id="history"><li class="small">まだ記録がありません。</li></ol>
+</section>
+</aside>
 
 <script>
 (() => {
