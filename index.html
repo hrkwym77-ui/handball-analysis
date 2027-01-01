@@ -168,7 +168,7 @@ main {
 #history .history-goal{color:#15803d}
 #history .history-save{color:#1d4ed8}
 #history .history-miss{color:#b91c1c}
-@media(min-width:1000px){main{grid-template-columns:minmax(0,1fr) minmax(440px, 42%)}}
+
 </style>
 </head>
 <body>
@@ -275,9 +275,18 @@ main {
 <button type="button" style="background:#dbeafe;color:#1e40af" onclick="recordPenalty('失格報告書')">失格（報告書） 🟦</button>
 </div>
 </section>
+<section class="card" id="matchHistoryCard">
+<h2>⑥ 試合履歴</h2>
+<div class="row" style="margin-bottom:10px">
+<button onclick="undo()" class="primary">↶ 直前の記録を取り消す</button>
+<button onclick="exportCSV()">CSV出力</button>
+<button onclick="resetMatch()" class="danger">試合記録をリセット</button>
+</div>
+<div id="history" tabindex="0" aria-label="試合履歴"><table><thead><tr><th>試合期</th><th>時間</th><th>選手</th><th>打った位置</th><th>シュート分類</th><th>コース</th><th>結果</th></tr></thead><tbody id="historyRows"></tbody></table></div>
+</section>
 </div>
 
-<aside id="matchSidebar" aria-label="試合時間、スコア、履歴、選手別スタッツ">
+<aside id="matchSidebar" aria-label="試合時間、スコア、選手別スタッツ">
 <section class="card" id="matchTimerCard">
 <h2>② 試合タイマー</h2>
 <div class="report-choice-group timer-period" role="group" aria-labelledby="reportPeriodLabel" data-report-select="reportPeriod">
@@ -314,15 +323,7 @@ main {
 <div id="periodScoreRows" style="margin-top:10px" aria-label="試合期別スコア"></div>
 <p id="periodScoreNote" class="small" hidden>試合期を特定できない得点があります。上の総得点を確認してください。</p>
 </section>
-<section class="card" id="matchHistoryCard">
-<h2>⑥ 試合履歴</h2>
-<div class="row" style="margin-bottom:10px">
-<button onclick="undo()" class="primary">↶ 直前の記録を取り消す</button>
-<button onclick="exportCSV()">CSV出力</button>
-<button onclick="resetMatch()" class="danger">試合記録をリセット</button>
-</div>
-<div id="history" tabindex="0" aria-label="試合履歴"><table><thead><tr><th>試合期</th><th>時間</th><th>選手</th><th>打った位置</th><th>シュート分類</th><th>コース</th><th>結果</th></tr></thead><tbody id="historyRows"></tbody></table></div>
-</section>
+
 <section class="card" id="playerStatsCard">
 <h2>⑨ 選手別スタッツ</h2>
 <div class="team-stats-grid"><div class="team-stats"><h3 id="statsTitleA">Aチーム</h3><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-bottom:8px"><div class="statbox"><strong id="teamShotsA">0 / 0</strong><span class="small">得点／シュート数</span></div><div class="statbox"><strong id="teamRateA">0%</strong><span class="small">成功率</span></div></div><div class="scroll" tabindex="0" aria-label="Aチームの選手別スタッツ"><table><thead><tr><th>選手</th><th title="得点／シュート数">得点/試投</th><th>成功率</th><th>ミス</th></tr></thead><tbody id="statsA"></tbody></table></div></div><div class="team-stats"><h3 id="statsTitleB">Bチーム</h3><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-bottom:8px"><div class="statbox"><strong id="teamShotsB">0 / 0</strong><span class="small">得点／シュート数</span></div><div class="statbox"><strong id="teamRateB">0%</strong><span class="small">成功率</span></div></div><div class="scroll" tabindex="0" aria-label="Bチームの選手別スタッツ"><table><thead><tr><th>選手</th><th title="得点／シュート数">得点/試投</th><th>成功率</th><th>ミス</th></tr></thead><tbody id="statsB"></tbody></table></div></div></div>
