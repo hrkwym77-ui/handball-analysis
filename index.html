@@ -175,6 +175,12 @@ main {
 #runningPreview .running-preview-table{border-collapse:collapse;table-layout:fixed;width:100%;min-width:0;font-size:9px}
 #runningPreview td{border:1px solid #dbe2e7;text-align:center;padding:3px 0;min-width:0;white-space:normal;overflow-wrap:anywhere;height:18px}
 .goal-officials{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin-top:6px;border-top:1px solid #cbd5e1;padding-top:5px}.goal-official-label{width:100%;text-align:center;font-size:11px;font-weight:bold}
+#videoColumn{min-width:0;width:100%}
+#matchVideo{display:block;width:100%;aspect-ratio:16/9;background:#172331;border-radius:6px;margin:10px 0}
+#matchVideoFile{max-width:100%;font-size:12px}
+.video-controls{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.video-controls button{flex:1;padding:7px 3px;font-size:11px;white-space:nowrap}
+@media(min-width:1000px){main{max-width:1800px;grid-template-columns:minmax(230px,1fr) minmax(0,1.65fr) minmax(242px,286px);column-gap:12px}#videoColumn{grid-column:1;grid-row:1}#analysisColumn{grid-column:2}#matchSidebar{grid-column:3}}
 </style>
 </head>
 <body>
@@ -183,6 +189,7 @@ main {
 <div class="small" style="color:#dbeafe">試合記録・シュート分析・選手別スタッツ</div>
 <nav style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px"><button id="editRoster" type="button" style="background:white;color:#123b63;padding:8px 14px;border-radius:8px;font-weight:bold">① 選手・試合登録</button><a href="timeline.html" target="_blank" rel="noopener" style="background:white;color:#123b63;padding:8px 14px;border-radius:8px;font-weight:bold;text-decoration:none">⑦ ランニングスコア</a><a href="summary.html" target="_blank" rel="noopener" style="background:white;color:#123b63;padding:8px 14px;border-radius:8px;font-weight:bold;text-decoration:none">⑧ 集計</a></nav></header>
 <main>
+<aside id="videoColumn" aria-label="動画編集"><section class="card"><h2>動画編集</h2><label class="small" for="matchVideoFile">試合動画を読み込む</label><input id="matchVideoFile" type="file" accept="video/*"><video id="matchVideo" controls playsinline preload="metadata"></video><div class="row video-controls"><button type="button" data-video-seek="-10">−10秒</button><button type="button" data-video-seek="-5">−5秒</button><button type="button" id="videoPlay">再生</button><button type="button" data-video-seek="5">＋5秒</button><button type="button" data-video-seek="10">＋10秒</button></div><label class="small">再生速度 <select id="videoRate"><option value="0.25">0.25倍</option><option value="0.5">0.5倍</option><option value="0.75">0.75倍</option><option value="1" selected>1倍</option><option value="1.5">1.5倍</option><option value="2">2倍</option></select></label><p class="small" id="videoStatus" aria-live="polite">動画は端末内で再生します。</p></section></aside>
 
 
 <div id="analysisColumn">
@@ -1185,5 +1192,15 @@ render();
 <script src="workbook-engine.js"></script>
 
 <script src="workbook-editor.js?v=header-nav3"></script>
+<script>
+(()=>{const v=document.getElementById('matchVideo'),file=document.getElementById('matchVideoFile'),status=document.getElementById('videoStatus'),play=document.getElementById('videoPlay');let url=null;
+file.addEventListener('change',()=>{const f=file.files[0];if(!f)return;v.pause();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);v.src=url;v.load();status.textContent=f.name;});
+play.onclick=()=>{if(!url){status.textContent='先に試合動画を選択してください。';return;}if(v.paused)v.play().catch(()=>{status.textContent='動画を再生できません。';});else v.pause();};
+v.addEventListener('play',()=>play.textContent='停止');v.addEventListener('pause',()=>play.textContent='再生');v.addEventListener('ended',()=>play.textContent='再生');
+document.querySelectorAll('[data-video-seek]').forEach(b=>b.onclick=()=>{if(Number.isFinite(v.duration))v.currentTime=Math.max(0,Math.min(v.duration,v.currentTime+Number(b.dataset.videoSeek)));});
+document.getElementById('videoRate').onchange=e=>v.playbackRate=Number(e.target.value);
+v.addEventListener('loadedmetadata',()=>v.playbackRate=Number(document.getElementById('videoRate').value));v.addEventListener('error',()=>{status.textContent='この動画形式はブラウザで再生できない可能性があります。';});
+})();
+</script>
 </body>
 </html>
