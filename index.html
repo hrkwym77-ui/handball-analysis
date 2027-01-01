@@ -174,6 +174,7 @@ main {
 #runningPreview{max-height:420px;overflow:auto;overscroll-behavior:contain}
 #runningPreview .running-preview-table{border-collapse:collapse;table-layout:fixed;width:100%;min-width:0;font-size:9px}
 #runningPreview td{border:1px solid #dbe2e7;text-align:center;padding:3px 0;min-width:0;white-space:normal;overflow-wrap:anywhere;height:18px}
+.goal-officials{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:6px;border-top:1px solid #cbd5e1;padding-top:5px}.goal-official-label{width:100%;text-align:center;font-size:11px;font-weight:bold}
 </style>
 </head>
 <body>
@@ -520,11 +521,13 @@ function recordTeamTimeout(){
  if(!['A','B'].includes(team)){alert('チームのAかBを選択してね');return false}
  return record('timeout',{playerTeam:team});
 }
+let selectedOfficial=null;
 function recordPenalty(label){
- return record('penalty',{penaltyLabel:label});
+ return record('penalty',selectedOfficial?{penaltyLabel:label,penaltyRecipient:'other',playerTeam:selectedOfficial.team,official:selectedOfficial.letter,playerName:'役員'+selectedOfficial.letter}:{penaltyLabel:label});
 }
 function record(type,extra={}){
  if(type==='penalty'&&!extra.penaltyLabel&&window.HBLink){let v=prompt('罰則を入力：警告 / 退場 / 失格 / 失格報告書','警告');if(!['警告','退場','失格','失格報告書'].includes(v))return false;extra={...extra,penaltyLabel:v};}
+ if(selectedOfficial&&!['penalty','teamTurnover','timeout'].includes(type)){alert('役員は罰則のみ記録できます');return false;}
  const id=Number($('selectedPlayer').value);
  const otherPenalty=type==='penalty'&&extra.penaltyRecipient==='other';
  const teamEvent=['teamTurnover','timeout'].includes(type)||otherPenalty;
@@ -570,7 +573,7 @@ function renderHistory(){
  const time=Number.isFinite(seconds)?timerParts(seconds).map(twoDigits).join(':'):'—';
  const period=periods[Number(e.period)-1]||'—';
  const team=e.playerTeam==='B'||e.team==='opp'?'B':e.playerTeam==='A'||e.team==='our'?'A':'';
- const player=[team,e.playerNumber!=null?'#'+e.playerNumber:'',e.playerNumber!=null?String(e.playerName||'').trim().split(/\s+/)[0]:''].filter(Boolean).join(' ')||'—';
+ const player=[team,e.official?'役員'+e.official:'',e.playerNumber!=null?'#'+e.playerNumber:'',e.playerNumber!=null?String(e.playerName||'').trim().split(/\s+/)[0]:''].filter(Boolean).join(' ')||'—';
  let desc=e.description||((penaltyDisplay(e.penaltyLabel)||names[e.type]||e.type)+(['turnover','teamTurnover'].includes(e.type)&&e.missCategory?'（'+e.missCategory+'）':''));
  if(e.type==='shot')desc='位置記録（'+(e.shotType==='goal'?'成功':'失敗')+'）';
  const isShot=['goal','save','miss'].includes(e.type);
@@ -866,7 +869,8 @@ render();
   function syncSelectedPlayer() {
     const player = state.players.find(p => String(p.id) === select.value);
     const display = document.getElementById('selectedPlayerDisplay');
-    if (player) {
+    if(selectedOfficial){display.dataset.team=selectedOfficial.team;display.textContent='選択中：'+selectedOfficial.team+'チーム 役員'+selectedOfficial.letter;}
+    else if (player) {
       const team = player.team === 'B' ? 'B' : 'A';
       display.dataset.team = team;
       display.textContent = '選択中：' + team + 'チーム #' + (player.number || '-') + ' ' + player.name;
@@ -875,7 +879,7 @@ render();
       display.textContent = '選択中：なし（ゴール横の背番号を選択）';
     }
     for (const b of layout.querySelectorAll('.goal-member')) {
-      const chosen = b.dataset.playerId === select.value;
+      const chosen = b.dataset.official ? selectedOfficial?.team===b.dataset.team&&selectedOfficial?.letter===b.dataset.official : !selectedOfficial&&b.dataset.playerId === select.value;
       b.classList.toggle('goal-member-selected', chosen);
       b.setAttribute('aria-pressed', String(chosen));
     }
@@ -896,11 +900,16 @@ render();
         button.dataset.playerId = option.value;
         button.setAttribute('aria-label', option.textContent);
         button.onclick = () => {
+          selectedOfficial=null;
           select.value = option.value;
           select.dispatchEvent(new Event('change', {bubbles:true}));
         };
         area.appendChild(button);
       }
+      const officials=document.createElement('div');officials.className='goal-officials';
+      const label=document.createElement('div');label.textContent='役員';label.className='goal-official-label';officials.append(label);
+      for(const letter of ['A','B','C','D']){const b=document.createElement('button');b.type='button';b.className='goal-member goal-member-'+team.toLowerCase();b.textContent=letter;b.dataset.official=letter;b.dataset.team=team;b.title=team+'チーム 役員'+letter;b.onclick=()=>{select.value='';selectedOfficial={team,letter};syncSelectedPlayer();};officials.append(b);}
+      area.append(officials);
     }
     syncSelectedPlayer();
   }
