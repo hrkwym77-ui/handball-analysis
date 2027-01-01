@@ -22,7 +22,7 @@ if(!H)throw Error('計算機能の読み込みに失敗しました。');
 const get=async path=>{let r=await fetch('publish-workbook/'+path);if(!r.ok)throw Error('記録用紙の読み込みに失敗しました。');return r.json()};
 data=await get('manifest.json');
 await Promise.all(data.sheets.map(async sheet=>{sheet.cells={};sheet.styles={};const parts=await Promise.all(sheet.parts.map(get));for(let part of parts)for(let [a,v,st] of part){if(v!==null)sheet.cells[a]=v;if(st)sheet.styles[a]=st}}));
-try{const saved=JSON.parse(localStorage.getItem(STORAGE)||'null');if(saved?.version===2){for(let[k,v]of Object.entries(saved.changes||{})){const m=/^([0-4])!([A-Z]+\d+)$/.exec(k);if(m&&(v===null||typeof v==='string'||typeof v==='number'||typeof v==='boolean'))applyChange(+m[1],m[2],v)}synced=saved.synced||{};state.events=Array.isArray(saved.events)?saved.events:[];if(Number.isFinite(saved.remaining))state.remaining=saved.remaining;if(Number.isFinite(saved.duration))matchDuration=saved.duration;if(Number.isFinite(saved.timerFractionMs)&&saved.timerFractionMs>=0&&saved.timerFractionMs<1000)timerFractionMs=saved.timerFractionMs;shotPoints=Array.isArray(saved.shotPoints)?saved.shotPoints:[];if(['1','2'].includes(saved.reportPeriod))document.getElementById('reportPeriod').value=saved.reportPeriod}}catch(e){}
+try{const saved=JSON.parse(localStorage.getItem(STORAGE)||'null');if(saved?.version===2){for(let[k,v]of Object.entries(saved.changes||{})){const m=/^([0-4])!([A-Z]+\d+)$/.exec(k);if(m&&(v===null||typeof v==='string'||typeof v==='number'||typeof v==='boolean'))applyChange(+m[1],m[2],v)}synced=saved.synced||{};state.events=Array.isArray(saved.events)?saved.events:[];if(Number.isFinite(saved.remaining))state.remaining=saved.remaining;if(Number.isFinite(saved.duration))matchDuration=saved.duration;if(Number.isFinite(saved.timerFractionMs)&&saved.timerFractionMs>=0&&saved.timerFractionMs<1000)timerFractionMs=saved.timerFractionMs;shotPoints=Array.isArray(saved.shotPoints)?saved.shotPoints:[];if(['1','2','3','4','5','6','7'].includes(saved.reportPeriod))document.getElementById('reportPeriod').value=saved.reportPeriod}}catch(e){}
 engine=new H.Engine(data);setupTabs();setSheet(0);refreshAnalysis();opener.textContent='記録用紙・Excel編集';})();try{await loading}catch(e){data=null;loading=null;throw e}}
 function setupTabs(){let box=$w('hbTabs');box.replaceChildren();data.sheets.forEach((s,i)=>{let b=make('button',s.name);b.type='button';b.setAttribute('role','tab');b.dataset.sheet=i;b.onclick=()=>setSheet(i);box.append(b)})}
 function setSheet(i){sheetIndex=i;range=ranges[i][0].slice(0,4);selected=H.addr(range[0],range[1]);$w('hbTabs').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-selected',String(i===j)));let preset=$w('hbPreset');preset.replaceChildren();ranges[i].forEach((r,k)=>{let o=make('option',r[4]);o.value=String(k);preset.append(o)});showRange();grid.scrollLeft=grid.scrollTop=0;status('セルを選択して数式バーで入力できます。ダブルクリックでも編集できます。')}
@@ -80,14 +80,14 @@ function addLinked(e){
    const slots=team==='A'?['D6','E6','G6']:['L6','M6','O6'];
    const slot=slots.find(a=>{const v=engine.raw(second,a);return v==null||v===''});
    if(!slot){alert('記録用紙のタイムアウト欄（3回分）がいっぱいです。');return false}
-   extra[slot]=(Number(e.period)===2?'後 ':'前 ')+tm.slice(0,2)+':'+tm.slice(2);
+   extra[slot]=((['前','後','第1延前','第1延後','第2延前','第2延後','7mTC'][Number(e.period)-1]||'前')+' ')+tm.slice(0,2)+':'+tm.slice(2);
  }
  // Mark a change of half before the next official event; keep it part of undo.
- let lastPeriod=1;
- for(let r=10;r<=row;r++)if(engine.raw(second,'B'+r)==='period')lastPeriod=String(engine.raw(second,'E'+r)||'').includes('後')?2:1;
- const newPeriod=Number(e.period)===2?2:1;
+ const periods=["前半","後半","第1延長前半","第1延長後半","第2延長前半","第2延長後半","7mTC"];let lastPeriod=1;
+ for(let r=10;r<=row;r++)if(engine.raw(second,'B'+r)==='period'){const marker=String(engine.raw(second,'E'+r)||'').replace(/[\s　]/g,'');lastPeriod=periods.indexOf(marker)+1||1;}
+ const newPeriod=Number(e.period)>=1&&Number(e.period)<=7?Number(e.period):1;
  if(row+(newPeriod!==lastPeriod?2:1)>155){alert('記録用紙の入力欄がいっぱいです。');return false}
- if(newPeriod!==lastPeriod){row++;extra['B'+row]='period';extra['E'+row]=newPeriod===2?'後　半':'前　半'}
+ if(newPeriod!==lastPeriod){row++;extra['B'+row]='period';extra['E'+row]=newPeriod===1?'前　半':newPeriod===2?'後　半':periods[newPeriod-1]}
  row++;
  const vals={B:short,D:e.type==='timeout'?'タイムアウト':e.type==='penalty'?(e.penaltyLabel||'警告'):e.shotCategory==='PT'?'7m得点':'得点',E:tm};
  if(e.type!=='timeout')vals.C=Number(e.playerNumber);

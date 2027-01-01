@@ -30,6 +30,7 @@ button:active{transform:scale(.98)}
 .report-choice-buttons{display:flex;flex-wrap:wrap;gap:6px}
 .report-choice-buttons button{padding:9px 12px;min-height:38px;font-size:14px;line-height:1.2;border:1px solid transparent;touch-action:manipulation}
 .report-choice-buttons button.report-choice-selected{color:#fff;background:#1769aa;border-color:#12538b}
+.timer-period{margin:0 0 14px}.timer-period .report-choice-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.timer-period .report-choice-buttons button{padding:7px 3px;font-size:12px;white-space:nowrap}
 .report-choice-buttons button:focus-visible{outline:2px solid #123b63;outline-offset:2px}
 .small{font-size:13px;color:#64748b}
 .score{font-size:38px;font-weight:800;text-align:center;margin:8px}
@@ -189,11 +190,6 @@ main {
 <option value="">選手を登録してください</option>
 </select>
 <div id="reportChoices" class="report-choices">
-<div class="report-choice-group" role="group" aria-labelledby="reportPeriodLabel" data-report-select="reportPeriod">
-  <div id="reportPeriodLabel" class="report-choice-label">試合期</div>
-  <select id="reportPeriod" hidden aria-label="試合期"><option value="1">前半</option><option value="2">後半</option></select>
-  <div class="report-choice-buttons"><button type="button" data-value="1" aria-pressed="true" class="report-choice-selected">前半</button><button type="button" data-value="2" aria-pressed="false">後半</button></div>
-</div>
 <div class="report-choice-group" role="group" aria-labelledby="reportAttackLabel" data-report-select="reportAttack">
   <div id="reportAttackLabel" class="report-choice-label">攻撃</div>
   <select id="reportAttack" hidden aria-label="攻撃"><option>セット</option><option>速攻</option></select>
@@ -237,6 +233,11 @@ main {
 <aside id="matchSidebar" aria-label="試合時間、スコア、履歴、選手別スタッツ、得点ランキング">
 <section class="card" id="matchTimerCard">
 <h2>③ 試合タイマー</h2>
+<div class="report-choice-group timer-period" role="group" aria-labelledby="reportPeriodLabel" data-report-select="reportPeriod">
+<div id="reportPeriodLabel" class="report-choice-label">試合期</div>
+<select id="reportPeriod" hidden aria-label="試合期"><option value="1">前半</option><option value="2">後半</option><option value="3">第1延長前半</option><option value="4">第1延長後半</option><option value="5">第2延長前半</option><option value="6">第2延長後半</option><option value="7">7mTC</option></select>
+<div class="report-choice-buttons"><button type="button" data-value="1" aria-pressed="true" class="report-choice-selected">前半</button><button type="button" data-value="2" aria-pressed="false">後半</button><button type="button" data-value="3" aria-pressed="false">第1延長前半</button><button type="button" data-value="4" aria-pressed="false">第1延長後半</button><button type="button" data-value="5" aria-pressed="false">第2延長前半</button><button type="button" data-value="6" aria-pressed="false">第2延長後半</button><button type="button" data-value="7" aria-pressed="false">7mTC</button></div>
+</div>
 <div class="timer-label">経過時間 <span id="timerStatus" role="status">一時停止中</span></div>
 <div class="timer clock-digits" id="timer" aria-label="経過時間">
   <div class="timer-stepper"><input class="timer-digit" id="elapsedMinute" type="text" inputmode="numeric" maxlength="2" value="00" aria-label="経過時間の分" autocomplete="off"><div class="timer-arrows"><button type="button" class="timer-step" data-timer-step="up" onclick="stepTimer('elapsed','min',1)" aria-label="経過時間の分を1増やす"></button><button type="button" class="timer-step" data-timer-step="down" onclick="stepTimer('elapsed','min',-1)" aria-label="経過時間の分を1減らす"></button></div></div><span>:</span><div class="timer-stepper"><input class="timer-digit" id="elapsedSecond" type="text" inputmode="numeric" maxlength="2" value="00" aria-label="経過時間の秒" autocomplete="off"><div class="timer-arrows"><button type="button" class="timer-step" data-timer-step="up" onclick="stepTimer('elapsed','sec',1)" aria-label="経過時間の秒を1増やす"></button><button type="button" class="timer-step" data-timer-step="down" onclick="stepTimer('elapsed','sec',-1)" aria-label="経過時間の秒を1減らす"></button></div></div>
@@ -509,7 +510,7 @@ function renderHistory(){
  }).join(''):'<li class="small">まだ記録がありません。</li>';
 }
 function syncReportChoices(){
- for(const group of document.querySelectorAll('#reportChoices [data-report-select]')){
+ for(const group of document.querySelectorAll('[data-report-select]')){
   const select=$(group.dataset.reportSelect);
   for(const button of group.querySelectorAll('button[data-value]')){
    const chosen=button.dataset.value===select.value;
@@ -518,14 +519,14 @@ function syncReportChoices(){
   }
  }
 }
-$('reportChoices').addEventListener('click',event=>{
+for(const group of document.querySelectorAll('[data-report-select]'))group.addEventListener('click',event=>{
  const button=event.target.closest('button[data-value]');
  if(!button)return;
  const select=$(button.closest('[data-report-select]').dataset.reportSelect);
  select.value=button.dataset.value;
  select.dispatchEvent(new Event('change',{bubbles:true}));
  syncReportChoices();
- if(select.id==='reportPeriod')saveTimerState();
+ if(select.id==='reportPeriod'){saveTimerState();if(window.HBLink?.ready())window.HBLink.refresh();}
 });
 function render(){
  $('ourScore').textContent=state.our;$('oppScore').textContent=state.opp;
@@ -1084,6 +1085,6 @@ render();
 
 <script src="workbook-engine.js"></script>
 
-<script src="workbook-editor.js?v=count-up-timer"></script>
+<script src="workbook-editor.js?v=match-periods"></script>
 </body>
 </html>
