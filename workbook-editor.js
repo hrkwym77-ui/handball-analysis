@@ -28,7 +28,7 @@ await Promise.all(data.sheets.map(async sheet=>{sheet.cells={};sheet.styles={};c
 try{const saved=JSON.parse(localStorage.getItem(STORAGE)||'null');if(saved?.version===2){for(let[k,v]of Object.entries(saved.changes||{})){const m=/^([0-4])!([A-Z]+\d+)$/.exec(k);if(m&&(v===null||typeof v==='string'||typeof v==='number'||typeof v==='boolean'))applyChange(+m[1],m[2],v)}synced=saved.synced||{};state.events=Array.isArray(saved.events)?saved.events:[];if(Number.isFinite(saved.remaining))state.remaining=saved.remaining;if(Number.isFinite(saved.duration))matchDuration=saved.duration;if(Number.isFinite(saved.timerFractionMs)&&saved.timerFractionMs>=0&&saved.timerFractionMs<1000)timerFractionMs=saved.timerFractionMs;shotPoints=Array.isArray(saved.shotPoints)?saved.shotPoints:[];if(['1','2','3','4','5','6','7'].includes(saved.reportPeriod))document.getElementById('reportPeriod').value=saved.reportPeriod}}catch(e){}
 engine=new H.Engine(data);setupTabs();setSheet(0);refreshAnalysis();opener.textContent='記録用紙・Excel編集';})();try{await loading}catch(e){data=null;loading=null;throw e}}
 function setupTabs(){let box=$w('hbTabs');box.replaceChildren();data.sheets.forEach((s,i)=>{let b=make('button',s.name);b.type='button';b.setAttribute('role','tab');b.dataset.sheet=i;b.onclick=()=>setSheet(i);box.append(b)})}
-function setSheet(i){finishEdit(true);selectionEnd=null;sheetIndex=i;range=ranges[i][0].slice(0,4);selected=H.addr(range[0],range[1]);$w('hbTabs').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-selected',String(i===j)));let preset=$w('hbPreset');preset.replaceChildren();ranges[i].forEach((r,k)=>{let o=make('option',r[4]);o.value=String(k);preset.append(o)});showRange();grid.scrollLeft=grid.scrollTop=0;status('ダブルクリックでセル編集。ドラッグで範囲選択、Ctrl/Cmd+C・Vでコピー・貼り付け。')}
+function setSheet(i){finishEdit(true);selectionEnd=null;sheetIndex=i;$w('hbPrint').textContent=i===0?'公式記録用紙を1枚印刷':'表示範囲を印刷';range=ranges[i][0].slice(0,4);selected=H.addr(range[0],range[1]);$w('hbTabs').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-selected',String(i===j)));let preset=$w('hbPreset');preset.replaceChildren();ranges[i].forEach((r,k)=>{let o=make('option',r[4]);o.value=String(k);preset.append(o)});showRange();grid.scrollLeft=grid.scrollTop=0;status('ダブルクリックでセル編集。ドラッグで範囲選択、Ctrl/Cmd+C・Vでコピー・貼り付け。')}
 function showRange(){const s=curr();let [r1,c1,r2,c2]=range;let visible=[];for(let c=c1;c<=c2;c++)if($w('hbHidden').checked||!s.widths[c]?.hidden)visible.push(c);if(!visible.length)return;let table=make('table');table.className='hb-grid';let colgroup=make('colgroup');let corner=make('col');corner.style.width='38px';colgroup.append(corner);for(let c of visible){let col=make('col');col.style.width=Math.max(24,Math.min(240,s.widths[c]?.w||72))+'px';colgroup.append(col)}table.append(colgroup);let head=make('thead'),headrow=make('tr');headrow.append(make('th',''));for(let c of visible){const th=make('th',H.colName(c));th.dataset.col=c;headrow.append(th)};head.append(headrow);table.append(head);let body=make('tbody');const mergeByCell=new Map(),covered=new Set();for(let m of s.merges){const [ar,ac,br,bc]=m;if(ar<r1||ar>r2||ac<c1||ac>c2||!visible.includes(ac))continue;const vc=visible.filter(c=>c>=ac&&c<=bc);const rs=Math.min(br,r2)-ar+1;mergeByCell.set(H.addr(ar,ac),[rs,vc.length]);for(let rr=ar;rr<ar+rs;rr++)for(let cc of vc)if(rr!==ar||cc!==ac)covered.add(H.addr(rr,cc))}
 for(let r=r1;r<=r2;r++){if(s.heights[r]?.hidden&&!$w('hbHidden').checked)continue;let tr=make('tr');tr.style.height=Math.max(20,s.heights[r]?.h||21)+'px';let rowh=make('th',String(r));rowh.dataset.row=r;tr.append(rowh);for(let c of visible){let a=H.addr(r,c);if(covered.has(a))continue;let td=make('td');td.dataset.ref=a;td.tabIndex=-1;let span=mergeByCell.get(a);if(span){td.rowSpan=span[0];td.colSpan=span[1]};let st=data.styles[s.styles[a]]||{};if(st.sz)td.style.fontSize=Math.max(10,st.sz*1.333)+'px';if(st.b)td.style.fontWeight='bold';if(st.i)td.style.fontStyle='italic';if(st.bg)td.style.background=st.bg;if(st.fg)td.style.color=st.fg;if(st.align&&['left','right','center','justify'].includes(st.align))td.style.textAlign=st.align;if(st.valign)td.style.verticalAlign=st.valign==='center'?'middle':st.valign;if(st.wrap)td.classList.add('hb-cell-visible');for(let [side,b]of Object.entries(st.borders||{}))td.style.setProperty('border-'+side,b[0]+'px solid '+b[1]);let raw=engine.raw(name(),a),v=engine.get(name(),a);if(typeof raw==='string'&&raw.startsWith('='))td.classList.add('hb-formula-cell');if(H.isErr(v))td.classList.add('hb-error');td.textContent=H.format(v,st.fmt);if(td.textContent)td.title=td.textContent;tr.append(td)}body.append(tr)}table.append(body);grid.replaceChildren(table);$w('hbRange').value=H.addr(r1,c1)+':'+H.addr(r2,c2);if(selectionContext!==sheetIndex+':'+range.join(',')){selectionEnd=null;selectionContext=sheetIndex+':'+range.join(',')}if(!cellElement(selected)){const first=grid.querySelector('[data-ref]');if(first)selected=first.dataset.ref;selectionEnd=null}paintSelection(false)}
 function cellElement(a){return grid.querySelector('[data-ref="'+a+'"]')}
@@ -170,6 +170,80 @@ $w('hbApply').onclick=()=>{if(!engine)return;refreshAnalysis();store();close();}
 $w('hbSync').onclick=()=>{if(!engine)return;refreshAnalysis();showRange();status('分析画面と記録用紙を再同期しました。');};
 opener.textContent='記録用紙を準備中…';
 init().catch(e=>{opener.textContent='記録用紙・Excel編集（再試行）';status(e.message)});
-$w('hbPrint').onclick=()=>{if(engine)window.print()};
+// Print the source workbook's official signature form, not the editing grid.
+const SIGN_PRINT_RANGE=[554,28,609,58];
+function signatureLayout(sheet){
+ const [r1,c1,r2,c2]=SIGN_PRINT_RANGE,x=[0],y=[0];
+ for(let c=c1;c<=c2;c++)x.push(x[x.length-1]+(sheet.widths[c]?.w??72));
+ for(let r=r1;r<=r2;r++)y.push(y[y.length-1]+(sheet.heights[r]?.h??21));
+ const width=x.at(-1),height=y.at(-1),scale=Math.min(194*96/25.4/width,280*96/25.4/height);
+ const anchors=new Map(),covered=new Set();
+ for(const m of sheet.merges){const [ar,ac,br,bc]=m;if(ar<r1||ac<c1||br>r2||bc>c2)continue;anchors.set(H.addr(ar,ac),m);for(let r=ar;r<=br;r++)for(let c=ac;c<=bc;c++)if(r!==ar||c!==ac)covered.add(H.addr(r,c))}
+ const cells=[];
+ for(let r=r1;r<=r2;r++)for(let c=c1;c<=c2;c++){
+  const a=H.addr(r,c);if(covered.has(a))continue;const [, ,br,bc]=anchors.get(a)||[r,c,r,c];
+  cells.push({a,r,c,br,bc,left:x[c-c1],top:y[r-r1],width:x[bc-c1+1]-x[c-c1],height:y[br-r1+1]-y[r-r1]});
+ }
+ return {cells,width,height,scale,x,y};
+}
+function signatureFallback(r,c,br,bc){
+ const edge=[1,'#222'],full={top:edge,bottom:edge,left:edge,right:edge};
+ // Some source style indices are absent in the published workbook; keep its geometry
+ // and restore only the basic frame lines in those cells.
+ if(r>=573&&r<=595)return {sz:10.5,align:'center',valign:'center',borders:full};
+ if(r===597)return {sz:11,align:'center',valign:'center',borders:full};
+ if(r===564||r===566||r===568||r===571||r===602||r===604||r===606||r===554||r===555)return {sz:10.5,align:'center',valign:'center',borders:full};
+ if(r===559||r===560||r===569)return {sz:10,align:'center',valign:'center',borders:br!==r||bc!==c?full:undefined};
+ if(r===567||r===570)return {sz:9,align:'center',valign:'center',borders:full};
+ return {sz:10,align:'center',valign:'center'};
+}
+function signaturePrint(){
+ const sheet=data.sheets[0],layout=signatureLayout(sheet),page=make('div'),canvas=make('div');
+ page.id='hbSignaturePrintPage';page.setAttribute('aria-label','公式記録用紙・署名欄');
+ canvas.className='hb-signature-canvas';Object.assign(canvas.style,{width:layout.width+'px',height:layout.height+'px',transform:'scale('+layout.scale+')',left:((194*96/25.4-layout.width*layout.scale)/2)+'px'});
+ const labels=[],measure=document.createElement('canvas').getContext('2d');
+ for(const p of layout.cells){
+  const {a,r,c,br,bc,left,top,width,height}=p,styleId=sheet.styles[a],known=data.styles[styleId],st=known||(styleId?signatureFallback(r,c,br,bc):{});
+  const raw=engine.get(sheet.name,a),dateFormats={AP559:'yyyy',AU559:'m',AY559:'d'},fmt=st.fmt||(typeof raw==='number'&&raw>10000?dateFormats[a]:undefined),value=H.format(raw,fmt);const box=make('div');box.className='hb-signature-cell';box.dataset.ref=a;
+  Object.assign(box.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px',background:st.bg||'transparent'});
+  const borders={...(st.borders||{})};
+  // Merged cells can store their outer border on the underlying edge cells.
+  for(const side of ['top','bottom','left','right']){
+   if(borders[side])continue;const edge=[];
+   if(side==='top'||side==='bottom')for(let cc=c;cc<=bc;cc++)edge.push(H.addr(side==='top'?r:br,cc));
+   else for(let rr=r;rr<=br;rr++)edge.push(H.addr(rr,side==='left'?c:bc));
+   const choices=edge.map(k=>data.styles[sheet.styles[k]]?.borders?.[side]).filter(Boolean);
+   if(choices.length)borders[side]=choices.reduce((a,b)=>a[0]>=b[0]?a:b);
+  }
+  for(const [side,b] of Object.entries(borders))box.style.setProperty('border-'+side,b[0]+'px solid '+b[1]);
+  if(Object.keys(borders).length||st.bg)canvas.append(box);
+  if(value==='')continue;
+  let textWidth=width,align=st.align==='right'?'right':st.align==='center'||st.align==='distributed'?'center':typeof raw==='number'?'right':'left';
+  // Excel lets short headings extend into neighboring empty cells.
+  if(r<=560&&align==='left'&&bc===c&&!borders.right){
+   for(let cc=c+1;cc<=58;cc++){
+    const next=H.addr(r,cc),nstyle=data.styles[sheet.styles[next]];
+    if(sheet.cells[next]!=null||nstyle?.borders?.left||nstyle?.borders?.right||sheet.merges.some(m=>m[0]<=r&&m[2]>=r&&m[1]<=cc&&m[3]>=cc))break;
+    textWidth+=sheet.widths[cc]?.w??72;
+   }
+  }
+  const label=make('div',value);label.className='hb-signature-label';label.dataset.ref=a;
+  let font=(st.sz||10.5)*4/3;const lines=String(value).split('\n');
+  const fontSpec=n=>(st.i?'italic ':'')+(st.b?'bold ':'')+n+'px Arial, sans-serif';
+  if(measure){measure.font=fontSpec(font);const max=Math.max(...lines.map(t=>measure.measureText(t).width));if(max>textWidth-4&&max>0)font=Math.max(6,font*(textWidth-4)/max)}
+  font=Math.max(5,Math.min(font,(height-1)/Math.max(1,lines.length)/1.05));
+  Object.assign(label.style,{left:left+'px',top:top+'px',width:textWidth+'px',height:height+'px',fontSize:font+'px',fontWeight:st.b?'bold':'normal',fontStyle:st.i?'italic':'normal',color:st.fg||'#111',textAlign:align,justifyContent:st.valign==='top'?'flex-start':st.valign==='bottom'?'flex-end':'center'});
+  labels.push(label);
+ }
+ canvas.append(...labels);page.append(canvas);
+ const printStyle=make('style');printStyle.textContent='@page{size:A4 portrait;margin:7mm}#hbSignaturePrintPage{display:none}@media print{html,body{margin:0!important;padding:0!important;min-width:0!important;min-height:0!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;display:block!important;position:static!important;overflow:visible!important;background:#fff!important}body.hb-signature-print>*{display:none!important}body.hb-signature-print>#hbWorkbook{display:none!important}body.hb-signature-print>#hbSignaturePrintPage{display:block!important;position:relative!important;width:194mm;height:'+((layout.height*layout.scale)*25.4/96).toFixed(3)+'mm;overflow:hidden;break-inside:avoid;page-break-inside:avoid;background:#fff!important;color:#111!important;margin:0 auto!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}.hb-signature-canvas{position:absolute;top:0;transform-origin:top left;font-family:Arial,"Noto Sans JP",Meiryo,sans-serif}.hb-signature-cell,.hb-signature-label{position:absolute;box-sizing:border-box;overflow:hidden}.hb-signature-label{padding:0 2px;white-space:pre;display:flex;flex-direction:column;line-height:1.05}}';
+ const oldPage=$w('hbSignaturePrintPage');if(oldPage)oldPage.remove();$w('hbSignaturePrintStyle')?.remove();printStyle.id='hbSignaturePrintStyle';
+ document.head.append(printStyle);document.body.append(page);document.body.classList.add('hb-signature-print');
+ const cleanup=()=>{document.body.classList.remove('hb-signature-print');page.remove();printStyle.remove();window.removeEventListener('afterprint',cleanup)};
+ window.addEventListener('afterprint',cleanup,{once:true});
+ try{window.print()}catch(e){cleanup();status('印刷を開始できませんでした。'+e.message)}
+}
+$w('hbPrint').onclick=()=>{if(!engine)return;if(sheetIndex===0){finishEdit(true);signaturePrint()}else window.print()};
+
 $w('hbExport').onclick=()=>{if(!engine)return;if(!globalThis.XLSX){status('Excel出力ライブラリを読み込めません。ブラウザ保存と印刷は利用できます。');return}try{let book=XLSX.utils.book_new();data.sheets.forEach(s=>{let ws={};for(let[a,v]of Object.entries(s.cells)){if(typeof v==='string'&&v.startsWith('=')){let val=engine.get(s.name,a);ws[a]={f:v.slice(1),t:typeof val==='number'?'n':typeof val==='boolean'?'b':'s',v:H.isErr(val)?val.error:val??''}}else ws[a]={t:typeof v==='number'?'n':typeof v==='boolean'?'b':'s',v};let fmt=data.styles[s.styles[a]]?.fmt;if(fmt)ws[a].z=fmt}ws['!ref']='A1:'+H.addr(s.rows,s.cols);ws['!merges']=s.merges.map(([r,c,rr,cc])=>({s:{r:r-1,c:c-1},e:{r:rr-1,c:cc-1}}));ws['!cols']=Array.from({length:s.cols},(_,i)=>({wpx:s.widths[i+1]?.w||72,hidden:!!s.widths[i+1]?.hidden}));ws['!rows']=Array.from({length:s.rows},(_,i)=>({hpx:s.heights[i+1]?.h||20,hidden:!!s.heights[i+1]?.hidden}));XLSX.utils.book_append_sheet(book,ws,s.name)});book.Workbook={CalcPr:{calcMode:'auto',fullCalcOnLoad:true}};XLSX.writeFile(book,'ハンドボール記録用紙.xlsx');status('5シートをExcel出力しました。色・罫線・印刷設定などは簡易版です。') }catch(e){status('Excel出力に失敗しました：'+e.message)}};
 })();
