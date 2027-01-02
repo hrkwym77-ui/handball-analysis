@@ -1133,9 +1133,9 @@ render();
         };
         area.appendChild(button);
       }
-      const officials=document.createElement('div');officials.className='goal-officials';
+      if(selectedOfficial?.letter==='E'&&window.hbRosterPattern!=='20-5')selectedOfficial=null;const officials=document.createElement('div');officials.className='goal-officials';
       const label=document.createElement('div');label.textContent='役員';label.className='goal-official-label';officials.append(label);
-      for(const letter of ['A','B','C','D']){const b=document.createElement('button');b.type='button';b.className='goal-member goal-member-'+team.toLowerCase();b.textContent=letter;b.dataset.official=letter;b.dataset.team=team;b.title=team+'チーム 役員'+letter;b.onclick=()=>{select.value='';selectedOfficial={team,letter};syncSelectedPlayer();};officials.append(b);}
+      for(const letter of (window.hbRosterPattern==='20-5'?['A','B','C','D','E']:['A','B','C','D'])){const b=document.createElement('button');b.type='button';b.className='goal-member goal-member-'+team.toLowerCase();b.textContent=letter;b.dataset.official=letter;b.dataset.team=team;b.title=team+'チーム 役員'+letter;b.onclick=()=>{select.value='';selectedOfficial={team,letter};syncSelectedPlayer();};officials.append(b);}
       area.append(officials);
     }
     syncSelectedPlayer();
@@ -1411,7 +1411,7 @@ render();
 
 <script src="workbook-engine.js"></script>
 
-<script src="workbook-editor.js?v=tournament-roster-v1"></script>
+<script src="workbook-editor.js?v=roster-patterns-v1"></script>
 <script>
 (()=> {
  const $=id=>document.getElementById(id),native=$('matchVideo'),capture=$('screenPreview'),fileInput=$('matchVideoFile'),status=$('videoStatus'),events=new EventTarget();
