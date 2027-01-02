@@ -47,13 +47,26 @@ function installTwentySlots(){
 }
 
 // Normalize only known existing registration names; leave IDs, abbreviations and roster data intact.
+// Official school names from Hyogo Prefecture and Kobe City school lists.
+// Exact aliases only; existing full names, identifiers and abbreviations stay unchanged.
+function leftTeamRows(sheet){
+ const rows=[];for(let r=55;r<=553;r++){const id=sheet.cells['A'+r],full=sheet.cells['B'+r],short=sheet.cells['C'+r];if((typeof id==='number'&&Number.isInteger(id)&&id>0||typeof id==='string'&&/^\d{1,3}$/.test(id.trim()))&&(typeof full==='string'&&!full.startsWith('=')&&full.trim()||typeof short==='string'&&!short.startsWith('=')&&short.trim()))rows.push({r,id,full,short})}return rows;
+}
+function officialTeamAliases(){
+ const map=new Map(),ambiguous=new Set(['尼崎','西宮','伊丹','姫路','国際','神戸国際']);
+ const add=(alias,full)=>{if(alias!==full)map.set(alias,full)};
+ for(const n of ["御影","東灘","神戸","夢野台","兵庫","神戸鈴蘭台","神戸北","神戸甲北","湊川","長田","須磨友が丘","須磨東","星陵","舞子","北須磨","伊川谷","神戸高塚","兵庫工業","伊川谷北","神戸工業","長田商業","青雲","神戸商業","尼崎","尼崎北","尼崎西","尼崎小田","尼崎稲園","尼崎工業","神崎工業","武庫荘総合","西宮","西宮香風","鳴尾","西宮今津","西宮北","西宮南","西宮甲山","芦屋","国際","伊丹","猪名川","伊丹北","伊丹西","宝塚","宝塚東","川西緑台","川西明峰","川西北陵","宝塚西","宝塚北","阪神昆陽","有馬","北摂三田","三田西陵","三田祥雲館","柏原","氷上西","氷上","篠山鳳鳴","篠山産業","篠山東雲","明石","明石南","明石北","明石西","明石清水","錦城","明石城西","加古川北","加古川東","加古川西","加古川南","農業","東播工業","西脇","西脇北","西脇工業","多可","三木","三木北","高砂","高砂南","松陽","東播磨","播磨南","小野","小野工業","三木東","吉川","社","北条","播磨農業","姫路東","姫路別所","姫路北","姫路西","姫路南","網干","姫路飾西","飾磨工業","姫路工業","姫路商業","相生","相生産業","龍野","龍野北","太子","赤穂","福崎","神崎","香寺","夢前","家島","上郡","佐用","山崎","千種","伊和","豊岡","豊岡総合","香住","日高","出石","浜坂","村岡","八鹿","但馬農業","和田山","生野","洲本","淡路三原","洲本実業","津名","淡路","北神戸総合","神戸学園都市","西宮苦楽園","三木総合","姫路海稜","播磨福崎"]){const full='兵庫県立'+n+'高等学校';for(const base of ['県立'+n,'兵庫県立'+n])for(const tail of ['','高校','高等学校'])add(base+tail,full);if(!ambiguous.has(n))for(const tail of ['','高校','高等学校'])add(n+tail,full)}
+ for(const full of ["雲雀丘学園高等学校","小林聖心女子学院高等学校","園田学園高等学校","百合学院高等学校","報徳学園高等学校","関西学院高等部","神戸女学院高等学部","武庫川女子大学附属高等学校","甲子園学院高等学校","甲陽学院高等学校","仁川学院高等学校","芦屋学園高等学校","甲南高等学校","甲南女子高等学校","灘高等学校","六甲学院高等学校","神戸海星女子学院高等学校","松蔭高等学校","親和女子高等学校","夙川高等学校","神戸龍谷高等学校","神戸第一高等学校","神港学園高等学校","神戸山手グローバル高等学校","神戸学院大学附属高等学校","神戸常盤女子高等学校","彩星工科高等学校","神戸野田高等学校","育英高等学校","啓明学院高等学校","神戸星城高等学校","神戸国際高等学校","須磨学園高等学校","兵庫大学附属須磨ノ浦高等学校","滝川高等学校","滝川第二高等学校","愛徳学園高等学校","神戸国際大学附属高等学校","神戸弘陵学園高等学校","三田学園高等学校","三田松聖高等学校","白陵高等学校","賢明女子学院高等学校","淳心学院高等学校","姫路女学院高等学校","東洋大学附属姫路高等学校","市川高等学校","日ノ本学園高等学校","近畿大学附属豊岡高等学校","生野学園高等学校","蒼開高等学校"]){const n=full.replace(/高等(?:学校|学部|部)$/,'');if(!ambiguous.has(n)){add(n,full);add(n+'高校',full)}}
+ for(const [n,full] of [["市立西宮","西宮市立西宮高等学校"],["西宮東","西宮市立西宮東高等学校"],["市立西宮東","西宮市立西宮東高等学校"],["市立尼崎","尼崎市立尼崎高等学校"],["市立伊丹","伊丹市立伊丹高等学校"],["六甲アイランド","神戸市立六甲アイランド高等学校"],["葺合","神戸市立葺合高等学校"],["科学技術","神戸市立科学技術高等学校"],["神港橘","神戸市立神港橘高等学校"],["須磨翔風","神戸市立須磨翔風高等学校"],["神戸工科","神戸市立神戸工科高等学校"],["摩耶兵庫","神戸市立摩耶兵庫高等学校"],["楠","神戸市立楠高等学校"]])for(const tail of ['','高校','高等学校'])add(n+tail,full);
+ for(const [n,full] of [["苦楽園","兵庫県立西宮苦楽園高等学校"],["神戸国際","神戸国際大学附属高等学校"],["神戸国際大附","神戸国際大学附属高等学校"],["神戸国際大附属","神戸国際大学附属高等学校"],["西宮甲英","西宮甲英高等学院"],["関学","関西学院高等部"],["神戸学院","神戸学院大学附属高等学校"],["東洋大姫路","東洋大学附属姫路高等学校"],["近大豊岡","近畿大学附属豊岡高等学校"]]){add(n,full);add(n+'高校',full)}
+ // Already provided sample schools: normalize the existing suffix, not their identity.
+ add('済南学院高校','済南学院高等学校');add('最上農業高校','最上農業高等学校');
+ return map;
+}
 function normalizeRegisteredTeamNames(){
- const formal=new Map([['西宮南','兵庫県立西宮南高等学校'],['西宮南高校','兵庫県立西宮南高等学校'],['西宮南高等学校','兵庫県立西宮南高等学校'],['済南学院高校','済南学院高等学校'],['最上農業高校','最上農業高等学校']]);
- const cells=data.sheets[0].cells;let changed=false;
- function normalize(a){const value=cells[a];if(typeof value!=='string')return;const name=formal.get(value.trim());if(name&&name!==value){applyChange(0,a,name);changed=true}}
- for(let r=55;r<=91;r++)normalize('B'+r);
- for(let r=54;r<=1083;r++){normalize('L'+r);normalize('U'+r)}
- normalize('C8');normalize('C10');return changed;
+ const formal=officialTeamAliases(),sheet=data.sheets[0];let changed=false;
+ for(const {r,full} of leftTeamRows(sheet)){if(typeof full!=='string'||full.startsWith('='))continue;const name=formal.get(full.trim());if(name&&name!==full){applyChange(0,'B'+r,name);changed=true}}
+ return changed;
 }
 async function init(){if(engine)return;if(loading)return loading;loading=(async()=>{
 if(!H)throw Error('計算機能の読み込みに失敗しました。');
@@ -295,13 +308,7 @@ function switchRosterMode(mode){if(!engine){rosterMessage('読み込み中です
 function renderTournament(){const sheet=data.sheets[0],list=$w('hbTourList'),slots=masterTeams(sheet).filter(t=>t.registered).sort((a,b)=>Number(a.id)-Number(b.id));$w('hbTourCount').textContent='参加チーム '+slots.length+' / 37';list.replaceChildren();for(const slot of slots){const b=make('button');b.type='button';b.className='hb-tour-row';b.setAttribute('aria-current',String(String(slot.row)===tournamentDraft.slot));b.append(make('strong',String(slot.id)),make('span',slot.full||slot.short),make('small',Math.min(20,masterPlayers(sheet,slot.short).filter(p=>p.name).length)+'人'));b.onclick=()=>{tournamentDraft=draftFromSlot(sheet,slot,true);renderTournament();rosterMessage(masterPlayers(sheet,slot.short).length>20?'旧名簿は20人を超えています。保存すると20人枠に更新します。':'')};list.append(b)}renderRosterTeam(2)}
 function saveTournamentDialog(){if(!engine||!tournamentDraft)return;try{const result=planTournamentMaster(data.sheets[0],tournamentDraft);protectTournamentMatch(result);const patch=result.patch.map(([a,after])=>({a,after,before:engine.raw(data.sheets[0].name,a)??null})).filter(p=>p.before!==p.after);if(patch.length){manualApplying=true;try{for(const p of patch)applyChange(0,p.a,p.after)}finally{manualApplying=false}undoStack.push({sheet:0,patch});if(undoStack.length>40)undoStack.shift();redoStack=[];updateHistoryButtons();if(!saveChanges()){rosterMessage('ブラウザ保存に失敗しました。');return}}const sheet=data.sheets[0],slot=masterTeams(sheet).find(t=>t.row===result.slot);tournamentDraft=draftFromSlot(sheet,slot,true);if(rosterDraft)for(let i=0;i<2;i++)if(rosterDraft[i].slot===String(result.slot))rosterDraft[i]=String(engine.get(sheet.name,i===0?'B8':'B10'))===String(result.id)?currentRosterDraft(i===0?'A':'B'):draftFromSlot(sheet,slot);renderTournament();if(!section.hidden)showRange();rosterMessage('No. '+result.id+' '+result.full+' を登録・保存しました。次のチームは「新規チーム」から登録できます。')}catch(e){rosterMessage(e.message||'大会チーム登録に失敗しました。')}}
 
-function teamNameList(sheet){
- const rows=[],seen=new Set(),clean=v=>typeof v==='string'&&!v.startsWith('=')?v.trim():v==null||typeof v==='number'?'':'';
- function add(id,full,short){full=clean(full);short=clean(short);if(!full&&!short)return;const key=JSON.stringify([full,short]);if(seen.has(key))return;seen.add(key);rows.push([id??'',full,short])}
- for(const slot of masterTeams(sheet))if(slot.registered)add(slot.id,slot.full,slot.short);
- for(let r=MASTER_START;r<=MASTER_END;r++){add('',sheet.cells['L'+r],sheet.cells['M'+r]);add('',sheet.cells['U'+r],sheet.cells['V'+r])}
- return rows;
-}
+function teamNameList(sheet){return leftTeamRows(sheet).map(({id,full,short})=>[id,typeof full==='string'&&!full.startsWith('=')?full:'',typeof short==='string'&&!short.startsWith('=')?short:''])}
 async function copyRegisteredTeamNames(){
  if(!engine)return;
  const rows=teamNameList(data.sheets[0]),text=[['チーム番号','参加チーム名','チーム略名'],...rows].map(r=>r.map(v=>String(v).replace(/[\t\r\n]/g,' ')).join('\t')).join('\n');
