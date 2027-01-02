@@ -46,6 +46,15 @@ function installTwentySlots(){
  for(let r=57;r<=61;r++){completed.merges.push([r,1,r,2],[r,3,r,9],[r,16,r,17],[r,18,r,24]);if(r===57)continue;const j=r-58,pr=41+j,sr=156+j;for(const [col,ref] of Object.entries({A:'A',C:'B',P:'D',R:'E'}))completed.cells[col+r]='=IF('+sn+'!'+ref+pr+'="","",'+sn+'!'+ref+pr+')';for(const [col,ref] of Object.entries({J:'S',K:'T',L:'U',M:'V',N:'W',Y:'Z',Z:'AA',AA:'AB',AB:'AC',AC:'AD'}))completed.cells[col+r]='=IF('+ss+'!'+ref+sr+'="","",'+ss+'!'+ref+sr+')'}
 }
 
+// Normalize only known existing registration names; leave IDs, abbreviations and roster data intact.
+function normalizeRegisteredTeamNames(){
+ const formal=new Map([['西宮南','兵庫県立西宮南高等学校'],['西宮南高校','兵庫県立西宮南高等学校'],['西宮南高等学校','兵庫県立西宮南高等学校'],['済南学院高校','済南学院高等学校'],['最上農業高校','最上農業高等学校']]);
+ const cells=data.sheets[0].cells;let changed=false;
+ function normalize(a){const value=cells[a];if(typeof value!=='string')return;const name=formal.get(value.trim());if(name&&name!==value){applyChange(0,a,name);changed=true}}
+ for(let r=55;r<=91;r++)normalize('B'+r);
+ for(let r=54;r<=1083;r++){normalize('L'+r);normalize('U'+r)}
+ normalize('C8');normalize('C10');return changed;
+}
 async function init(){if(engine)return;if(loading)return loading;loading=(async()=>{
 if(!H)throw Error('計算機能の読み込みに失敗しました。');
 const get=async path=>{let r=await fetch('publish-workbook/'+path);if(!r.ok)throw Error('記録用紙の読み込みに失敗しました。');return r.json()};
@@ -53,7 +62,8 @@ data=await get('manifest.json');
 await Promise.all(data.sheets.map(async sheet=>{sheet.cells={};sheet.styles={};const parts=await Promise.all(sheet.parts.map(get));for(let part of parts)for(let [a,v,st] of part){if(v!==null)sheet.cells[a]=v;if(st)sheet.styles[a]=st}}));
 installTwentySlots();
 try{const saved=JSON.parse(localStorage.getItem(STORAGE)||'null');if(saved?.version===2){for(let[k,v]of Object.entries(saved.changes||{})){const m=/^([0-4])!([A-Z]+\d+)$/.exec(k);if(m&&(v===null||typeof v==='string'||typeof v==='number'||typeof v==='boolean'))applyChange(+m[1],m[2],v)}synced=saved.synced||{};appearance=readAppearance(saved.appearance);matchPattern=saved.rosterPattern==='20-5'?'20-5':'16-4';state.events=Array.isArray(saved.events)?saved.events:[];if(Number.isFinite(saved.remaining))state.remaining=saved.remaining;if(Number.isFinite(saved.duration))matchDuration=saved.duration;if(Number.isFinite(saved.timerFractionMs)&&saved.timerFractionMs>=0&&saved.timerFractionMs<1000)timerFractionMs=saved.timerFractionMs;shotPoints=Array.isArray(saved.shotPoints)?saved.shotPoints:[];if(['1','2','3','4','5','6','7'].includes(saved.reportPeriod))document.getElementById('reportPeriod').value=saved.reportPeriod}}catch(e){}
-if(data.sheets[1].cells.S27==='=SUM(S10:S26)')data.sheets[1].cells.S27='=SUM(S10:S26)+SUM(S156:S159)';if(data.sheets[1].cells.Z27==='=SUM(Z10:Z26)')data.sheets[1].cells.Z27='=SUM(Z10:Z26)+SUM(Z156:Z159)';engine=new H.Engine(data);setupTabs();setSheet(0);refreshAnalysis();opener.textContent='記録用紙・Excel編集';})();try{await loading}catch(e){data=null;loading=null;throw e}}
+const normalizedTeamNames=normalizeRegisteredTeamNames();
+if(data.sheets[1].cells.S27==='=SUM(S10:S26)')data.sheets[1].cells.S27='=SUM(S10:S26)+SUM(S156:S159)';if(data.sheets[1].cells.Z27==='=SUM(Z10:Z26)')data.sheets[1].cells.Z27='=SUM(Z10:Z26)+SUM(Z156:Z159)';engine=new H.Engine(data);setupTabs();setSheet(0);refreshAnalysis();if(normalizedTeamNames)store();opener.textContent='記録用紙・Excel編集';})();try{await loading}catch(e){data=null;loading=null;throw e}}
 function setupTabs(){let box=$w('hbTabs');box.replaceChildren();data.sheets.forEach((s,i)=>{let b=make('button',s.name);b.type='button';b.setAttribute('role','tab');b.dataset.sheet=i;b.onclick=()=>setSheet(i);box.append(b)})}
 function setSheet(i){finishEdit(true);selectionEnd=null;sheetIndex=i;combinedFirst=i===0;$w('hbHiddenLabel').textContent=i===0?'自動計算列も表示（閲覧のみ）':'非表示列も表示';if(i===0)$w('hbHidden').checked=false;$w('hbPrint').textContent=i===0?'公式記録用紙を1枚印刷':'表示範囲を印刷';range=ranges[i][0].slice(0,4);selected=H.addr(range[0],range[1]);$w('hbTabs').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-selected',String(i===j)));let preset=$w('hbPreset');preset.replaceChildren();if(i===0){const all=make('option','① 全体表示');all.value='all';preset.append(all);const custom=make('option','指定範囲（全体表示に戻れます）');custom.value='custom';custom.disabled=true;preset.append(custom)}else ranges[i].forEach((r,k)=>{let o=make('option',r[4]);o.value=String(k);preset.append(o)});grid.scrollLeft=grid.scrollTop=0;showRange();grid.scrollLeft=grid.scrollTop=0;status('ダブルクリックでセル編集。ドラッグで範囲選択、Ctrl/Cmd+C・Vでコピー・貼り付け。')}
 
